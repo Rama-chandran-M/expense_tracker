@@ -13,7 +13,7 @@ import type {
   Subcategory,
 } from '../types/expense';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
+const API_BASE = import.meta.env.VITE_API_URL;
 const TOKEN_STORAGE_KEY = 'expensepulse_token';
 
 export class UnauthorizedError extends Error {
@@ -48,6 +48,9 @@ async function request<T>(
   init?: RequestInit,
   options?: { skipUnauthorizedHandler?: boolean },
 ): Promise<T> {
+  if (!API_BASE) {
+    throw new Error('VITE_API_URL is not configured in frontend/.env');
+  }
   const token = getAuthToken();
   const response = await fetch(`${API_BASE}${path}`, {
     headers: {

@@ -35,10 +35,9 @@ describe('AuthService', () => {
     ),
   };
 
-  it('signs up a new user, attaches orphaned rows for first user, and seeds defaults', async () => {
+  it('signs up a new user and seeds only default categories for that user', async () => {
     const usersRepo = {
       findOne: jest.fn().mockResolvedValue(null),
-      count: jest.fn().mockResolvedValue(0),
       create: jest.fn((v) => v),
       save: jest.fn(async (v) => ({
         id: 1,
@@ -46,16 +45,12 @@ describe('AuthService', () => {
         ...v,
       })),
     };
-    const categoriesRepo = { update: jest.fn().mockResolvedValue({}) };
-    const expensesRepo = { update: jest.fn().mockResolvedValue({}) };
     const categoriesService = {
       seedDefaultsForUser: jest.fn().mockResolvedValue(undefined),
     };
 
     const service = new AuthService(
       usersRepo as any,
-      categoriesRepo as any,
-      expensesRepo as any,
       categoriesService as any,
       mockConfig as any,
     );
@@ -72,8 +67,7 @@ describe('AuthService', () => {
       email: 'ram@example.com',
     });
     expect(res.accessToken.split('.')).toHaveLength(3);
-    expect(categoriesRepo.update).toHaveBeenCalledTimes(1);
-    expect(expensesRepo.update).toHaveBeenCalledTimes(1);
+    expect(categoriesService.seedDefaultsForUser).toHaveBeenCalledTimes(1);
     expect(categoriesService.seedDefaultsForUser).toHaveBeenCalledWith(1);
   });
 
@@ -83,8 +77,6 @@ describe('AuthService', () => {
     };
     const service = new AuthService(
       usersRepo as any,
-      {} as any,
-      {} as any,
       {} as any,
       mockConfig as any,
     );
@@ -114,8 +106,6 @@ describe('AuthService', () => {
     const usersRepo = { createQueryBuilder: jest.fn(() => qb) };
     const service = new AuthService(
       usersRepo as any,
-      {} as any,
-      {} as any,
       {} as any,
       mockConfig as any,
     );

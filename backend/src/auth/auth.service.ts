@@ -5,14 +5,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { SignUpDto } from './dto/signup.dto';
 import { SignInDto } from './dto/signin.dto';
 import { hashPassword, signJwt, verifyPassword } from './token.util';
 import { CategoriesService } from '../categories/categories.service';
-import { Category } from '../categories/entities/category.entity';
-import { Expense } from '../expenses/entities/expense.entity';
 
 export interface PublicUser {
   id: number;
@@ -31,10 +29,6 @@ export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
-    @InjectRepository(Category)
-    private readonly categoriesRepo: Repository<Category>,
-    @InjectRepository(Expense)
-    private readonly expensesRepo: Repository<Expense>,
     private readonly categoriesService: CategoriesService,
     private readonly config: ConfigService,
   ) {}
@@ -48,7 +42,6 @@ export class AuthService {
       );
     }
 
-    const existingUsersCount = await this.usersRepo.count();
     const passwordHash = await hashPassword(dto.password);
 
     const user = this.usersRepo.create({
@@ -57,18 +50,6 @@ export class AuthService {
       passwordHash,
     });
     const savedUser = await this.usersRepo.save(user);
-
-    // If upgrading from a single-user DB before auth existed, attach orphaned rows to the first user
-    if (existingUsersCount === 0) {
-      await this.categoriesRepo.update(
-        { userId: IsNull() },
-        { userId: savedUser.id },
-      );
-      await this.expensesRepo.update(
-        { userId: IsNull() },
-        { userId: savedUser.id },
-      );
-    }
 
     await this.categoriesService.seedDefaultsForUser(savedUser.id);
 
