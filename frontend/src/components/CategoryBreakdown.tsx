@@ -1,12 +1,12 @@
-import type { CategoryBreakdownItem } from '../types/expense';
+import type { CategoryBreakdownItem, EntityId } from '../types/expense';
 import { formatCurrency } from '../utils/date';
 import { CategoryIcon } from './CategoryIcon';
 
 interface CategoryBreakdownProps {
   items: CategoryBreakdownItem[];
-  selectedCategoryId?: number;
-  selectedSubcategoryId?: number;
-  onSelectCategory: (categoryId?: number, subcategoryId?: number) => void;
+  selectedCategoryId?: EntityId;
+  selectedSubcategoryId?: EntityId;
+  onSelectCategory: (categoryId?: EntityId, subcategoryId?: EntityId) => void;
 }
 
 export function CategoryBreakdown({

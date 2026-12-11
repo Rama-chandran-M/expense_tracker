@@ -35,7 +35,7 @@ describe('AuthService', () => {
     ),
   };
 
-  it('signs up a new user and seeds only default categories for that user', async () => {
+  it('signs up a new user without duplicating global defaults', async () => {
     const usersRepo = {
       findOne: jest.fn().mockResolvedValue(null),
       create: jest.fn((v) => v),
@@ -45,15 +45,8 @@ describe('AuthService', () => {
         ...v,
       })),
     };
-    const categoriesService = {
-      seedDefaultsForUser: jest.fn().mockResolvedValue(undefined),
-    };
 
-    const service = new AuthService(
-      usersRepo as any,
-      categoriesService as any,
-      mockConfig as any,
-    );
+    const service = new AuthService(usersRepo as any, mockConfig as any);
 
     const res = await service.signUp({
       name: 'Ram',
@@ -67,19 +60,13 @@ describe('AuthService', () => {
       email: 'ram@example.com',
     });
     expect(res.accessToken.split('.')).toHaveLength(3);
-    expect(categoriesService.seedDefaultsForUser).toHaveBeenCalledTimes(1);
-    expect(categoriesService.seedDefaultsForUser).toHaveBeenCalledWith(1);
   });
 
   it('throws ConflictException when email already exists', async () => {
     const usersRepo = {
       findOne: jest.fn().mockResolvedValue({ id: 2, email: 'ram@example.com' }),
     };
-    const service = new AuthService(
-      usersRepo as any,
-      {} as any,
-      mockConfig as any,
-    );
+    const service = new AuthService(usersRepo as any, mockConfig as any);
 
     await expect(
       service.signUp({
@@ -104,11 +91,7 @@ describe('AuthService', () => {
       }),
     };
     const usersRepo = { createQueryBuilder: jest.fn(() => qb) };
-    const service = new AuthService(
-      usersRepo as any,
-      {} as any,
-      mockConfig as any,
-    );
+    const service = new AuthService(usersRepo as any, mockConfig as any);
 
     const ok = await service.signIn({
       email: 'ram@example.com',

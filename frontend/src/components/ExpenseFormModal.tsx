@@ -5,6 +5,7 @@ import type {
   CreateCategoryPayload,
   CreateExpensePayload,
   CreateSubcategoryPayload,
+  EntityId,
   Expense,
   Subcategory,
 } from '../types/expense';
@@ -17,11 +18,11 @@ interface ExpenseFormModalProps {
   onClose: () => void;
   onSaveExpense: (
     payload: CreateExpensePayload,
-    expenseId?: number,
+    expenseId?: EntityId,
   ) => Promise<void>;
   onQuickCreateCategory: (payload: CreateCategoryPayload) => Promise<Category>;
   onQuickCreateSubcategory: (
-    categoryId: number,
+    categoryId: EntityId,
     payload: CreateSubcategoryPayload,
   ) => Promise<Subcategory>;
 }
@@ -41,10 +42,10 @@ export function ExpenseFormModal({
   const [expenseDate, setExpenseDate] = useState(
     initialExpense?.expenseDate ?? getTodayIso(),
   );
-  const [categoryId, setCategoryId] = useState<number>(
-    initialExpense?.categoryId ?? categories[0]?.id ?? 0,
+  const [categoryId, setCategoryId] = useState<EntityId | ''>(
+    initialExpense?.categoryId ?? categories[0]?.id ?? '',
   );
-  const [subcategoryId, setSubcategoryId] = useState<number | ''>(
+  const [subcategoryId, setSubcategoryId] = useState<EntityId | ''>(
     initialExpense?.subcategoryId ??
       categories[0]?.subcategories?.[0]?.id ??
       '',
@@ -76,7 +77,7 @@ export function ExpenseFormModal({
     }
   }, [selectedCategory, subcategoryId]);
 
-  function handleCategoryChange(nextCategoryId: number) {
+  function handleCategoryChange(nextCategoryId: EntityId) {
     setCategoryId(nextCategoryId);
     const nextCat = categories.find((c) => c.id === nextCategoryId);
     setSubcategoryId(nextCat?.subcategories?.[0]?.id ?? '');
@@ -157,7 +158,12 @@ export function ExpenseFormModal({
           amount: Math.round(numericAmount * 100) / 100,
           expenseDate,
           categoryId,
-          subcategoryId: subcategoryId === '' ? null : Number(subcategoryId),
+          subcategoryId:
+            subcategoryId === ''
+              ? initialExpense
+                ? null
+                : undefined
+              : subcategoryId,
           notes: notes.trim() || undefined,
         },
         initialExpense?.id,
@@ -240,15 +246,20 @@ export function ExpenseFormModal({
             </div>
 
             <select
-              value={categoryId}
-              onChange={(e) => handleCategoryChange(Number(e.target.value))}
+              value={String(categoryId)}
+              onChange={(e) => {
+                const matched = categories.find(
+                  (c) => String(c.id) === e.target.value,
+                );
+                if (matched) handleCategoryChange(matched.id);
+              }}
               required
             >
-              <option value={0} disabled>
+              <option value="" disabled>
                 Select a category
               </option>
               {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
+                <option key={String(cat.id)} value={String(cat.id)}>
                   {cat.name}
                 </option>
               ))}
@@ -290,7 +301,7 @@ export function ExpenseFormModal({
           <div className="field">
             <div className="field-label-row">
               <span>Subcategory</span>
-              {categoryId > 0 && (
+              {Boolean(categoryId) && (
                 <button
                   type="button"
                   className="btn-link"
@@ -305,12 +316,13 @@ export function ExpenseFormModal({
             </div>
 
             <select
-              value={subcategoryId}
-              onChange={(e) =>
-                setSubcategoryId(
-                  e.target.value === '' ? '' : Number(e.target.value),
-                )
-              }
+              value={String(subcategoryId)}
+              onChange={(e) => {
+                const matched = availableSubcategories.find(
+                  (s) => String(s.id) === e.target.value,
+                );
+                setSubcategoryId(matched ? matched.id : '');
+              }}
               disabled={!categoryId}
             >
               <option value="">
@@ -319,7 +331,7 @@ export function ExpenseFormModal({
                   : 'No subcategories yet'}
               </option>
               {availableSubcategories.map((sub) => (
-                <option key={sub.id} value={sub.id}>
+                <option key={String(sub.id)} value={String(sub.id)}>
                   {sub.name}
                 </option>
               ))}

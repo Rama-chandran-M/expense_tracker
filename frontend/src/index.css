@@ -916,6 +916,16 @@ textarea {
   font-weight: 600;
 }
 
+.default-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 1px 7px;
+}
+
 .alert-error {
   padding: 10px 12px;
   border-radius: 8px;

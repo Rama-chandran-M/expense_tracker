@@ -5,6 +5,7 @@ import type {
   CreateCategoryPayload,
   CreateExpensePayload,
   CreateSubcategoryPayload,
+  EntityId,
   Expense,
   ExpensePeriod,
   ExpenseSummary,
@@ -125,14 +126,14 @@ export const api = {
     });
   },
 
-  deleteCategory(id: number): Promise<{ deleted: true; id: number }> {
-    return request<{ deleted: true; id: number }>(`/categories/${id}`, {
+  deleteCategory(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
+    return request<{ deleted: true; id: EntityId }>(`/categories/${id}`, {
       method: 'DELETE',
     });
   },
 
   createSubcategory(
-    categoryId: number,
+    categoryId: EntityId,
     payload: CreateSubcategoryPayload,
   ): Promise<Subcategory> {
     return request<Subcategory>(`/categories/${categoryId}/subcategories`, {
@@ -142,10 +143,10 @@ export const api = {
   },
 
   deleteSubcategory(
-    categoryId: number,
-    subcategoryId: number,
-  ): Promise<{ deleted: true; id: number }> {
-    return request<{ deleted: true; id: number }>(
+    categoryId: EntityId,
+    subcategoryId: EntityId,
+  ): Promise<{ deleted: true; id: EntityId }> {
+    return request<{ deleted: true; id: EntityId }>(
       `/categories/${categoryId}/subcategories/${subcategoryId}`,
       { method: 'DELETE' },
     );
@@ -154,15 +155,17 @@ export const api = {
   getExpenses(params: {
     period?: ExpensePeriod | 'all';
     date?: string;
-    categoryId?: number;
-    subcategoryId?: number;
+    categoryId?: EntityId;
+    subcategoryId?: EntityId;
     search?: string;
   }): Promise<Expense[]> {
     const sp = new URLSearchParams();
     if (params.period) sp.set('period', params.period);
     if (params.date && params.period !== 'all') sp.set('date', params.date);
-    if (params.categoryId) sp.set('categoryId', String(params.categoryId));
-    if (params.subcategoryId) {
+    if (params.categoryId !== undefined) {
+      sp.set('categoryId', String(params.categoryId));
+    }
+    if (params.subcategoryId !== undefined) {
       sp.set('subcategoryId', String(params.subcategoryId));
     }
     if (params.search?.trim()) sp.set('search', params.search.trim());
@@ -173,15 +176,17 @@ export const api = {
   getSummary(params: {
     period: ExpensePeriod;
     date: string;
-    categoryId?: number;
-    subcategoryId?: number;
+    categoryId?: EntityId;
+    subcategoryId?: EntityId;
   }): Promise<ExpenseSummary> {
     const sp = new URLSearchParams({
       period: params.period,
       date: params.date,
     });
-    if (params.categoryId) sp.set('categoryId', String(params.categoryId));
-    if (params.subcategoryId) {
+    if (params.categoryId !== undefined) {
+      sp.set('categoryId', String(params.categoryId));
+    }
+    if (params.subcategoryId !== undefined) {
       sp.set('subcategoryId', String(params.subcategoryId));
     }
     return request<ExpenseSummary>(`/expenses/summary?${sp.toString()}`);
@@ -195,7 +200,7 @@ export const api = {
   },
 
   updateExpense(
-    id: number,
+    id: EntityId,
     payload: Partial<CreateExpensePayload>,
   ): Promise<Expense> {
     return request<Expense>(`/expenses/${id}`, {
@@ -204,8 +209,8 @@ export const api = {
     });
   },
 
-  deleteExpense(id: number): Promise<{ deleted: true; id: number }> {
-    return request<{ deleted: true; id: number }>(`/expenses/${id}`, {
+  deleteExpense(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
+    return request<{ deleted: true; id: EntityId }>(`/expenses/${id}`, {
       method: 'DELETE',
     });
   },

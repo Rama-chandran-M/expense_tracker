@@ -33,6 +33,7 @@ import type {
   CreateCategoryPayload,
   CreateExpensePayload,
   CreateSubcategoryPayload,
+  EntityId,
   Expense,
   ExpensePeriod,
   ExpenseSummary,
@@ -58,10 +59,10 @@ export default function App() {
   const [period, setPeriod] = useState<ExpensePeriod>('month');
   const [anchorDate, setAnchorDate] = useState<string>(getTodayIso);
   const [selectedCategoryId, setSelectedCategoryId] = useState<
-    number | undefined
+    EntityId | undefined
   >(undefined);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<
-    number | undefined
+    EntityId | undefined
   >(undefined);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAllTimeExpenses, setShowAllTimeExpenses] = useState(false);
@@ -172,9 +173,9 @@ export default function App() {
 
   async function handleSaveExpense(
     payload: CreateExpensePayload,
-    expenseId?: number,
+    expenseId?: EntityId,
   ) {
-    if (expenseId) {
+    if (expenseId !== undefined) {
       await api.updateExpense(expenseId, payload);
     } else {
       await api.createExpense(payload);
@@ -182,7 +183,7 @@ export default function App() {
     await loadData();
   }
 
-  async function handleDeleteExpense(id: number) {
+  async function handleDeleteExpense(id: EntityId) {
     try {
       await api.deleteExpense(id);
       await loadData();
@@ -201,7 +202,7 @@ export default function App() {
     return created;
   }
 
-  async function handleDeleteCategory(id: number) {
+  async function handleDeleteCategory(id: EntityId) {
     await api.deleteCategory(id);
     if (selectedCategoryId === id) {
       setSelectedCategoryId(undefined);
@@ -211,7 +212,7 @@ export default function App() {
   }
 
   async function handleCreateSubcategory(
-    categoryId: number,
+    categoryId: EntityId,
     payload: CreateSubcategoryPayload,
   ) {
     const created = await api.createSubcategory(categoryId, payload);
@@ -220,8 +221,8 @@ export default function App() {
   }
 
   async function handleDeleteSubcategory(
-    categoryId: number,
-    subcategoryId: number,
+    categoryId: EntityId,
+    subcategoryId: EntityId,
   ) {
     await api.deleteSubcategory(categoryId, subcategoryId);
     if (selectedSubcategoryId === subcategoryId) {
@@ -231,8 +232,8 @@ export default function App() {
   }
 
   function handleSelectCategoryFilter(
-    categoryId?: number,
-    subcategoryId?: number,
+    categoryId?: EntityId,
+    subcategoryId?: EntityId,
   ) {
     setSelectedCategoryId(categoryId);
     setSelectedSubcategoryId(subcategoryId);
@@ -510,19 +511,19 @@ export default function App() {
               </div>
 
               <select
-                value={selectedCategoryId ?? ''}
+                value={selectedCategoryId !== undefined ? String(selectedCategoryId) : ''}
                 onChange={(e) => {
-                  const nextCat = e.target.value
-                    ? Number(e.target.value)
-                    : undefined;
-                  setSelectedCategoryId(nextCat);
+                  const matched = categories.find(
+                    (c) => String(c.id) === e.target.value,
+                  );
+                  setSelectedCategoryId(matched?.id);
                   setSelectedSubcategoryId(undefined);
                 }}
                 aria-label="Filter by category"
               >
                 <option value="">All Categories</option>
                 {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
+                  <option key={String(cat.id)} value={String(cat.id)}>
                     {cat.name}
                   </option>
                 ))}
@@ -531,17 +532,22 @@ export default function App() {
               {selectedCategoryId !== undefined &&
                 filterSubcategories.length > 0 && (
                   <select
-                    value={selectedSubcategoryId ?? ''}
-                    onChange={(e) =>
-                      setSelectedSubcategoryId(
-                        e.target.value ? Number(e.target.value) : undefined,
-                      )
+                    value={
+                      selectedSubcategoryId !== undefined
+                        ? String(selectedSubcategoryId)
+                        : ''
                     }
+                    onChange={(e) => {
+                      const matched = filterSubcategories.find(
+                        (s) => String(s.id) === e.target.value,
+                      );
+                      setSelectedSubcategoryId(matched?.id);
+                    }}
                     aria-label="Filter by subcategory"
                   >
                     <option value="">All Subcategories</option>
                     {filterSubcategories.map((sub) => (
-                      <option key={sub.id} value={sub.id}>
+                      <option key={String(sub.id)} value={String(sub.id)}>
                         {sub.name}
                       </option>
                     ))}

@@ -4,6 +4,7 @@ import type {
   Category,
   CreateCategoryPayload,
   CreateSubcategoryPayload,
+  EntityId,
   Subcategory,
 } from '../types/expense';
 import {
@@ -16,14 +17,14 @@ interface CategoryManagerModalProps {
   categories: Category[];
   onClose: () => void;
   onCreateCategory: (payload: CreateCategoryPayload) => Promise<Category>;
-  onDeleteCategory: (id: number) => Promise<void>;
+  onDeleteCategory: (id: EntityId) => Promise<void>;
   onCreateSubcategory: (
-    categoryId: number,
+    categoryId: EntityId,
     payload: CreateSubcategoryPayload,
   ) => Promise<Subcategory>;
   onDeleteSubcategory: (
-    categoryId: number,
-    subcategoryId: number,
+    categoryId: EntityId,
+    subcategoryId: EntityId,
   ) => Promise<void>;
 }
 
@@ -41,8 +42,8 @@ export function CategoryManagerModal({
   const [icon, setIcon] = useState<string>('tag');
   const [submitting, setSubmitting] = useState(false);
 
-  const [subDrafts, setSubDrafts] = useState<Record<number, string>>({});
-  const [addingSubFor, setAddingSubFor] = useState<number | null>(null);
+  const [subDrafts, setSubDrafts] = useState<Record<string, string>>({});
+  const [addingSubFor, setAddingSubFor] = useState<EntityId | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCreate(e: FormEvent) {
@@ -74,7 +75,7 @@ export function CategoryManagerModal({
     }
   }
 
-  async function handleDelete(id: number) {
+  async function handleDelete(id: EntityId) {
     setError(null);
     try {
       await onDeleteCategory(id);
@@ -83,8 +84,9 @@ export function CategoryManagerModal({
     }
   }
 
-  async function handleAddSubcategory(categoryId: number) {
-    const draft = (subDrafts[categoryId] ?? '').trim();
+  async function handleAddSubcategory(categoryId: EntityId) {
+    const key = String(categoryId);
+    const draft = (subDrafts[key] ?? '').trim();
     if (!draft) {
       setError('Enter a subcategory name.');
       return;
@@ -93,7 +95,7 @@ export function CategoryManagerModal({
     setAddingSubFor(categoryId);
     try {
       await onCreateSubcategory(categoryId, { name: draft });
-      setSubDrafts((prev) => ({ ...prev, [categoryId]: '' }));
+      setSubDrafts((prev) => ({ ...prev, [key]: '' }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -102,8 +104,8 @@ export function CategoryManagerModal({
   }
 
   async function handleDeleteSubcategory(
-    categoryId: number,
-    subcategoryId: number,
+    categoryId: EntityId,
+    subcategoryId: EntityId,
   ) {
     setError(null);
     try {
@@ -208,15 +210,18 @@ export function CategoryManagerModal({
                       <CategoryIcon icon={cat.icon} size={13} />
                     </span>
                     <span>{cat.name}</span>
+                    {cat.isDefault && <span className="default-tag">Default</span>}
                   </span>
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    onClick={() => handleDelete(cat.id)}
-                    title="Delete category (only if unused)"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {!cat.isDefault && (
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      onClick={() => handleDelete(cat.id)}
+                      title="Delete category (only if unused)"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
 
                 <div className="subcat-pills">
@@ -226,17 +231,19 @@ export function CategoryManagerModal({
                     cat.subcategories.map((sub) => (
                       <span key={sub.id} className="subcat-chip">
                         <span>{sub.name}</span>
-                        <button
-                          type="button"
-                          className="subcat-remove"
-                          onClick={() =>
-                            handleDeleteSubcategory(cat.id, sub.id)
-                          }
-                          title={`Delete ${sub.name} (only if unused)`}
-                          aria-label={`Delete ${sub.name}`}
-                        >
-                          <X size={12} />
-                        </button>
+                        {!sub.isDefault && (
+                          <button
+                            type="button"
+                            className="subcat-remove"
+                            onClick={() =>
+                              handleDeleteSubcategory(cat.id, sub.id)
+                            }
+                            title={`Delete ${sub.name} (only if unused)`}
+                            aria-label={`Delete ${sub.name}`}
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
                       </span>
                     ))
                   )}
@@ -246,11 +253,11 @@ export function CategoryManagerModal({
                   <input
                     type="text"
                     placeholder={`Add subcategory to ${cat.name}...`}
-                    value={subDrafts[cat.id] ?? ''}
+                    value={subDrafts[String(cat.id)] ?? ''}
                     onChange={(e) =>
                       setSubDrafts((prev) => ({
                         ...prev,
-                        [cat.id]: e.target.value,
+                        [String(cat.id)]: e.target.value,
                       }))
                     }
                     onKeyDown={(e) => {

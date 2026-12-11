@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Expense } from './entities/expense.entity';
 import { Category } from '../categories/entities/category.entity';
 import { Subcategory } from '../categories/entities/subcategory.entity';
@@ -81,6 +81,7 @@ export class ExpensesService {
         ? await this.ensureSubcategoryMatchesCategory(
             dto.subcategoryId,
             category.id,
+            userId,
           )
         : null;
 
@@ -182,6 +183,7 @@ export class ExpensesService {
       const subcategory = await this.ensureSubcategoryMatchesCategory(
         dto.subcategoryId,
         targetCategoryId,
+        userId,
       );
       expense.subcategoryId = subcategory.id;
       expense.subcategory = subcategory;
@@ -383,7 +385,10 @@ export class ExpensesService {
     categoryId: number,
   ): Promise<Category> {
     const category = await this.categoriesRepo.findOne({
-      where: { id: categoryId, userId },
+      where: [
+        { id: categoryId, userId },
+        { id: categoryId, userId: IsNull() },
+      ],
     });
     if (!category) {
       throw new NotFoundException(`Category #${categoryId} not found`);
@@ -394,9 +399,13 @@ export class ExpensesService {
   private async ensureSubcategoryMatchesCategory(
     subcategoryId: number,
     categoryId: number,
+    userId: number,
   ): Promise<Subcategory> {
     const subcategory = await this.subcategoriesRepo.findOne({
-      where: { id: subcategoryId },
+      where: [
+        { id: subcategoryId, userId },
+        { id: subcategoryId, userId: IsNull() },
+      ],
     });
     if (!subcategory) {
       throw new NotFoundException(`Subcategory #${subcategoryId} not found`);

@@ -1,7 +1,8 @@
 export type ExpensePeriod = 'week' | 'month' | 'year';
+export type EntityId = string | number;
 
 export interface AuthUser {
-  id: number;
+  id: EntityId;
   name: string;
   email: string;
   createdAt: string;
@@ -24,44 +25,46 @@ export interface SignInPayload {
 }
 
 export interface Subcategory {
-  id: number;
+  id: EntityId;
   name: string;
-  categoryId: number;
+  categoryId: EntityId;
+  isDefault?: boolean;
   createdAt: string;
 }
 
 export interface Category {
-  id: number;
+  id: EntityId;
   name: string;
   color: string;
   icon: string;
+  isDefault?: boolean;
   subcategories: Subcategory[];
   createdAt: string;
 }
 
 export interface Expense {
-  id: number;
+  id: EntityId;
   title: string;
   amount: number;
   expenseDate: string;
   notes: string | null;
-  categoryId: number;
-  category: Category;
-  subcategoryId: number | null;
+  categoryId: EntityId;
+  category: Category | null;
+  subcategoryId: EntityId | null;
   subcategory: Subcategory | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface SubcategoryBreakdownItem {
-  subcategoryId: number | null;
+  subcategoryId: EntityId | null;
   subcategoryName: string;
   total: number;
   count: number;
 }
 
 export interface CategoryBreakdownItem {
-  categoryId: number;
+  categoryId: EntityId;
   categoryName: string;
   color: string;
   icon: string;
@@ -108,7 +111,7 @@ export interface CreateExpensePayload {
   title: string;
   amount: number;
   expenseDate: string;
-  categoryId: number;
-  subcategoryId?: number | null;
+  categoryId: EntityId;
+  subcategoryId?: EntityId | null;
   notes?: string;
 }

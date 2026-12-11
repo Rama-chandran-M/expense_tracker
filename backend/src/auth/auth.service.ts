@@ -10,7 +10,6 @@ import { User } from './entities/user.entity';
 import { SignUpDto } from './dto/signup.dto';
 import { SignInDto } from './dto/signin.dto';
 import { hashPassword, signJwt, verifyPassword } from './token.util';
-import { CategoriesService } from '../categories/categories.service';
 
 export interface PublicUser {
   id: number;
@@ -29,7 +28,6 @@ export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
-    private readonly categoriesService: CategoriesService,
     private readonly config: ConfigService,
   ) {}
 
@@ -50,8 +48,6 @@ export class AuthService {
       passwordHash,
     });
     const savedUser = await this.usersRepo.save(user);
-
-    await this.categoriesService.seedDefaultsForUser(savedUser.id);
 
     return this.buildAuthResponse(savedUser);
   }

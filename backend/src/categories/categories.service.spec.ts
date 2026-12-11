@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CategoriesService } from './categories.service';
 
 describe('CategoriesService', () => {
@@ -22,19 +26,18 @@ describe('CategoriesService', () => {
     };
   };
 
-  it('creates a new category with optional subcategories when name is unique for user', async () => {
+  it('creates a new user-private category with optional subcategories', async () => {
     const catRepo = createMockRepo();
     const subRepo = createMockRepo();
     const expRepo = createMockRepo();
     catRepo.findOne.mockResolvedValue({
       id: 1,
       userId: USER_ID,
-      name: 'Bike',
+      name: 'Gym',
       color: '#3b82f6',
-      icon: 'bike',
+      icon: 'tag',
       subcategories: [
-        { id: 10, name: 'Insurance', categoryId: 1 },
-        { id: 11, name: 'Petrol', categoryId: 1 },
+        { id: 10, name: 'Membership', categoryId: 1, userId: USER_ID },
       ],
     });
     const service = new CategoriesService(
@@ -44,25 +47,24 @@ describe('CategoriesService', () => {
     );
 
     const created = await service.create(USER_ID, {
-      name: '  Bike  ',
+      name: '  Gym  ',
       color: '#3b82f6',
-      icon: 'bike',
-      subcategories: ['Petrol', 'Insurance', 'petrol'],
+      icon: 'tag',
+      subcategories: ['Membership', 'membership'],
     });
 
-    expect(subRepo.save).toHaveBeenCalledTimes(2);
+    expect(subRepo.save).toHaveBeenCalledTimes(1);
     expect(created).toMatchObject({
       id: 1,
       userId: USER_ID,
-      name: 'Bike',
-      color: '#3b82f6',
-      icon: 'bike',
+      name: 'Gym',
+      isDefault: false,
     });
   });
 
-  it('throws ConflictException when creating duplicate category', async () => {
+  it('throws ConflictException when creating duplicate of default or user category', async () => {
     const catRepo = createMockRepo();
-    catRepo._qb.getOne.mockResolvedValue({ id: 2, userId: USER_ID, name: 'Bike' });
+    catRepo._qb.getOne.mockResolvedValue({ id: 2, userId: null, name: 'Bike' });
     const subRepo = createMockRepo();
     const expRepo = createMockRepo();
     const service = new CategoriesService(
@@ -76,11 +78,11 @@ describe('CategoriesService', () => {
     );
   });
 
-  it('creates a subcategory under an existing category', async () => {
+  it('creates a user-private subcategory under a shared default category', async () => {
     const catRepo = createMockRepo();
     catRepo.findOne.mockResolvedValue({
       id: 1,
-      userId: USER_ID,
+      userId: null,
       name: 'Bike',
       subcategories: [],
     });
@@ -93,24 +95,61 @@ describe('CategoriesService', () => {
     );
 
     const sub = await service.createSubcategory(USER_ID, 1, {
-      name: '  Petrol  ',
+      name: '  Service  ',
     });
-    expect(sub).toMatchObject({ id: 1, name: 'Petrol', categoryId: 1 });
+    expect(sub).toMatchObject({
+      id: 1,
+      name: 'Service',
+      categoryId: 1,
+      userId: USER_ID,
+      isDefault: false,
+    });
   });
 
-  it('prevents deleting a category or subcategory that has expenses', async () => {
+  it('forbids deleting shared default categories or subcategories', async () => {
+    const catRepo = createMockRepo();
+    catRepo.findOne.mockResolvedValue({
+      id: 1,
+      userId: null,
+      name: 'Bike',
+      subcategories: [],
+    });
+    const subRepo = createMockRepo();
+    subRepo.findOne.mockResolvedValue({
+      id: 5,
+      categoryId: 1,
+      userId: null,
+      name: 'Petrol',
+    });
+    const expRepo = createMockRepo();
+    const service = new CategoriesService(
+      catRepo as any,
+      subRepo as any,
+      expRepo as any,
+    );
+
+    await expect(service.remove(USER_ID, 1)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.removeSubcategory(USER_ID, 1, 5)).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('prevents deleting a user category or subcategory that has expenses', async () => {
     const catRepo = createMockRepo();
     catRepo.findOne.mockResolvedValue({
       id: 3,
       userId: USER_ID,
-      name: 'Food & Dining',
+      name: 'Gym',
       subcategories: [],
     });
     const subRepo = createMockRepo();
     subRepo.findOne.mockResolvedValue({
       id: 7,
-      name: 'Snacks',
+      name: 'Supplements',
       categoryId: 3,
+      userId: USER_ID,
     });
     const expRepo = createMockRepo();
     expRepo.count.mockResolvedValue(4);
