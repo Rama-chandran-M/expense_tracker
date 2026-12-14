@@ -4,17 +4,23 @@ import type {
   Category,
   CreateCategoryPayload,
   CreateExpensePayload,
+  CreateIncomePayload,
+  CreateIncomeSourcePayload,
   CreateSubcategoryPayload,
   EntityId,
   Expense,
   ExpensePeriod,
   ExpenseSummary,
+  Income,
+  IncomeFrequency,
+  IncomeSource,
+  IncomeSummary,
   SignInPayload,
   SignUpPayload,
   Subcategory,
 } from '../types/expense';
 
-const API_BASE = import.meta.env.VITE_API_URL;
+const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
 const TOKEN_STORAGE_KEY = 'expensepulse_token';
 
 export class UnauthorizedError extends Error {
@@ -85,7 +91,20 @@ async function request<T>(
     throw new Error(message);
   }
 
-  return (await response.json()) as T;
+  const rawText = await response.text();
+  if (!rawText) {
+    throw new Error(
+      `Empty response from ${API_BASE}${path} (status ${response.status}). Check VITE_API_URL and verify the backend is running.`,
+    );
+  }
+
+  try {
+    return JSON.parse(rawText) as T;
+  } catch {
+    throw new Error(
+      `Invalid JSON response from ${API_BASE}${path} (status ${response.status}). Check that VITE_API_URL ends with /api.`,
+    );
+  }
 }
 
 export const api = {
@@ -211,6 +230,84 @@ export const api = {
 
   deleteExpense(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
     return request<{ deleted: true; id: EntityId }>(`/expenses/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getIncomeSources(): Promise<IncomeSource[]> {
+    return request<IncomeSource[]>('/income-sources');
+  },
+
+  createIncomeSource(
+    payload: CreateIncomeSourcePayload,
+  ): Promise<IncomeSource> {
+    return request<IncomeSource>('/income-sources', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteIncomeSource(
+    id: EntityId,
+  ): Promise<{ deleted: true; id: EntityId }> {
+    return request<{ deleted: true; id: EntityId }>(`/income-sources/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getIncomes(params: {
+    period?: ExpensePeriod | 'all';
+    date?: string;
+    sourceId?: EntityId;
+    frequency?: IncomeFrequency;
+    search?: string;
+  }): Promise<Income[]> {
+    const sp = new URLSearchParams();
+    if (params.period) sp.set('period', params.period);
+    if (params.date && params.period !== 'all') sp.set('date', params.date);
+    if (params.sourceId !== undefined) {
+      sp.set('sourceId', String(params.sourceId));
+    }
+    if (params.frequency) sp.set('frequency', params.frequency);
+    if (params.search?.trim()) sp.set('search', params.search.trim());
+    const qs = sp.toString();
+    return request<Income[]>(`/incomes${qs ? `?${qs}` : ''}`);
+  },
+
+  getIncomeSummary(params: {
+    period: ExpensePeriod;
+    date: string;
+    sourceId?: EntityId;
+  }): Promise<IncomeSummary> {
+    const sp = new URLSearchParams({
+      period: params.period,
+      date: params.date,
+    });
+    if (params.sourceId !== undefined) {
+      sp.set('sourceId', String(params.sourceId));
+    }
+    return request<IncomeSummary>(`/incomes/summary?${sp.toString()}`);
+  },
+
+  createIncome(payload: CreateIncomePayload): Promise<Income> {
+    return request<Income>('/incomes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateIncome(
+    id: EntityId,
+    payload: Partial<CreateIncomePayload>,
+  ): Promise<Income> {
+    return request<Income>(`/incomes/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteIncome(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
+    return request<{ deleted: true; id: EntityId }>(`/incomes/${id}`, {
       method: 'DELETE',
     });
   },

@@ -4,6 +4,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ExpensesModule } from './expenses/expenses.module';
+import { IncomesModule } from './incomes/incomes.module';
 
 @Controller('health')
 class HealthController {
@@ -34,6 +35,7 @@ class HealthController {
     AuthModule,
     CategoriesModule,
     ExpensesModule,
+    IncomesModule,
   ],
   controllers: [HealthController],
 })

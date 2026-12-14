@@ -1,7 +1,7 @@
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Min } from 'class-validator';
+import { IsIn, IsMongoId, IsOptional, IsString, Matches } from 'class-validator';
+import type { IncomeFrequency } from '../schemas/income.schema';
 
-export class QueryExpensesDto {
+export class QueryIncomesDto {
   @IsOptional()
   @IsIn(['week', 'month', 'year', 'all'])
   period?: 'week' | 'month' | 'year' | 'all';
@@ -14,16 +14,12 @@ export class QueryExpensesDto {
   date?: string;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  categoryId?: number;
+  @IsMongoId()
+  sourceId?: string;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  subcategoryId?: number;
+  @IsIn(['one-time', 'weekly', 'monthly', 'yearly'])
+  frequency?: IncomeFrequency;
 
   @IsOptional()
   @IsString()

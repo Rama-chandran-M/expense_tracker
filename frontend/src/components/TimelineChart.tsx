@@ -6,9 +6,15 @@ interface TimelineChartProps {
   timeline: TimelinePoint[];
   period: ExpensePeriod;
   label: string;
+  variant?: 'expense' | 'income';
 }
 
-export function TimelineChart({ timeline, period, label }: TimelineChartProps) {
+export function TimelineChart({
+  timeline,
+  period,
+  label,
+  variant = 'expense',
+}: TimelineChartProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const maxTotal = Math.max(...timeline.map((t) => t.total), 0);
@@ -19,12 +25,13 @@ export function TimelineChart({ timeline, period, label }: TimelineChartProps) {
       null,
     );
 
+  const kindLabel = variant === 'income' ? 'Earnings' : 'Spending';
   const subtitle =
     period === 'week'
-      ? 'Daily spending across Monday–Sunday'
+      ? `Daily ${kindLabel.toLowerCase()} across Monday–Sunday`
       : period === 'month'
-        ? 'Daily spending across the selected month'
-        : 'Monthly spending across the selected year';
+        ? `Daily ${kindLabel.toLowerCase()} across the selected month`
+        : `Monthly ${kindLabel.toLowerCase()} across the selected year`;
 
   return (
     <section className="card chart-card">
@@ -32,10 +39,10 @@ export function TimelineChart({ timeline, period, label }: TimelineChartProps) {
         <div>
           <h2 className="card-title">
             {period === 'week'
-              ? 'Week-wise Spending'
+              ? `Week-wise ${kindLabel}`
               : period === 'month'
-                ? 'Month-wise Spending'
-                : 'Year-wise Spending'}
+                ? `Month-wise ${kindLabel}`
+                : `Year-wise ${kindLabel}`}
           </h2>
           <p className="card-subtitle">
             {subtitle} ({label})
@@ -49,7 +56,7 @@ export function TimelineChart({ timeline, period, label }: TimelineChartProps) {
               {formatCurrency(activePoint.total)}
             </strong>
             <span className="chart-highlight-count">
-              {activePoint.count} {activePoint.count === 1 ? 'item' : 'items'}
+              {activePoint.count} {activePoint.count === 1 ? 'entry' : 'entries'}
             </span>
           </div>
         )}
@@ -57,18 +64,25 @@ export function TimelineChart({ timeline, period, label }: TimelineChartProps) {
 
       {maxTotal === 0 ? (
         <div className="empty-chart">
-          No expenses recorded in this {period}. Add an expense to see your{' '}
-          {period}-wise trend.
+          No {variant === 'income' ? 'income' : 'expenses'} recorded in this{' '}
+          {period}. Add one to see your {period}-wise trend.
         </div>
       ) : (
         <div
-          className={`bar-chart ${period === 'month' ? 'bar-chart-dense' : ''}`}
+          className={`bar-chart ${period === 'month' ? 'bar-chart-dense' : ''} ${
+            variant === 'income' ? 'bar-chart-income' : ''
+          }`}
           role="img"
-          aria-label={`${period} spending chart`}
+          aria-label={`${period} ${variant} chart`}
         >
           {timeline.map((point) => {
             const heightPct =
-              maxTotal > 0 ? Math.max((point.total / maxTotal) * 100, point.total > 0 ? 5 : 0) : 0;
+              maxTotal > 0
+                ? Math.max(
+                    (point.total / maxTotal) * 100,
+                    point.total > 0 ? 5 : 0,
+                  )
+                : 0;
             const isHovered = hoveredKey === point.key;
             return (
               <div
@@ -76,7 +90,12 @@ export function TimelineChart({ timeline, period, label }: TimelineChartProps) {
                 className={`bar-col ${isHovered ? 'is-active' : ''}`}
                 onMouseEnter={() => setHoveredKey(point.key)}
                 onMouseLeave={() => setHoveredKey(null)}
-                title={`${point.label}: ${formatCurrency(point.total)} (${point.count} expense${point.count === 1 ? '' : 's'})`}
+                onClick={() =>
+                  setHoveredKey((prev) =>
+                    prev === point.key ? null : point.key,
+                  )
+                }
+                title={`${point.label}: ${formatCurrency(point.total)} (${point.count} ${point.count === 1 ? 'entry' : 'entries'})`}
               >
                 <div className="bar-track">
                   <div

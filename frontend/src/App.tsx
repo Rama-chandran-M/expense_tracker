@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -26,17 +28,26 @@ import { CategoryBreakdown } from './components/CategoryBreakdown';
 import { CategoryIcon } from './components/CategoryIcon';
 import { CategoryManagerModal } from './components/CategoryManagerModal';
 import { ExpenseFormModal } from './components/ExpenseFormModal';
+import { IncomeFormModal } from './components/IncomeFormModal';
+import { IncomeSourceBreakdown } from './components/IncomeSourceBreakdown';
+import { IncomeSourceManagerModal } from './components/IncomeSourceManagerModal';
 import { TimelineChart } from './components/TimelineChart';
 import type {
   AuthUser,
   Category,
   CreateCategoryPayload,
   CreateExpensePayload,
+  CreateIncomePayload,
+  CreateIncomeSourcePayload,
   CreateSubcategoryPayload,
   EntityId,
   Expense,
   ExpensePeriod,
   ExpenseSummary,
+  Income,
+  IncomeFrequency,
+  IncomeSource,
+  IncomeSummary,
 } from './types/expense';
 import {
   formatCurrency,
@@ -51,13 +62,25 @@ const PERIOD_OPTIONS: Array<{ value: ExpensePeriod; label: string }> = [
   { value: 'year', label: 'Year-wise' },
 ];
 
+const FREQUENCY_LABELS: Record<IncomeFrequency, string> = {
+  'one-time': 'One-time',
+  weekly: 'Weekly',
+  monthly: 'Monthly',
+  yearly: 'Yearly',
+};
+
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
+  const [activeSection, setActiveSection] = useState<'expenses' | 'income'>(
+    'expenses',
+  );
   const [period, setPeriod] = useState<ExpensePeriod>('month');
   const [anchorDate, setAnchorDate] = useState<string>(getTodayIso);
+
+  // Expense state
   const [selectedCategoryId, setSelectedCategoryId] = useState<
     EntityId | undefined
   >(undefined);
@@ -70,12 +93,29 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+
+  // Income state
+  const [selectedSourceId, setSelectedSourceId] = useState<
+    EntityId | undefined
+  >(undefined);
+  const [selectedFrequency, setSelectedFrequency] = useState<
+    IncomeFrequency | ''
+  >('');
+  const [incomeSearchTerm, setIncomeSearchTerm] = useState('');
+  const [showAllTimeIncomes, setShowAllTimeIncomes] = useState(false);
+
+  const [incomeSources, setIncomeSources] = useState<IncomeSource[]>([]);
+  const [incomeSummary, setIncomeSummary] = useState<IncomeSummary | null>(null);
+  const [incomes, setIncomes] = useState<Income[]>([]);
+  const [incomeModalOpen, setIncomeModalOpen] = useState(false);
+  const [editingIncome, setEditingIncome] = useState<Income | null>(null);
+  const [sourceModalOpen, setSourceModalOpen] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSignOut = useCallback((notice?: string) => {
     setAuthToken(null);
@@ -83,13 +123,23 @@ export default function App() {
     setCategories([]);
     setSummary(null);
     setExpenses([]);
+    setIncomeSources([]);
+    setIncomeSummary(null);
+    setIncomes([]);
     setSelectedCategoryId(undefined);
     setSelectedSubcategoryId(undefined);
     setSearchTerm('');
     setShowAllTimeExpenses(false);
+    setSelectedSourceId(undefined);
+    setSelectedFrequency('');
+    setIncomeSearchTerm('');
+    setShowAllTimeIncomes(false);
     setExpenseModalOpen(false);
     setEditingExpense(null);
     setCategoryModalOpen(false);
+    setIncomeModalOpen(false);
+    setEditingIncome(null);
+    setSourceModalOpen(false);
     setError(null);
     setAuthNotice(notice ?? null);
   }, []);
@@ -121,7 +171,7 @@ export default function App() {
     };
   }, []);
 
-  const loadData = useCallback(async () => {
+  const loadExpensesData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     setError(null);
@@ -165,12 +215,64 @@ export default function App() {
     handleSignOut,
   ]);
 
+  const loadIncomeData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [srcs, incSum, incs] = await Promise.all([
+        api.getIncomeSources(),
+        api.getIncomeSummary({
+          period,
+          date: anchorDate,
+          sourceId: selectedSourceId,
+        }),
+        api.getIncomes({
+          period: showAllTimeIncomes ? 'all' : period,
+          date: anchorDate,
+          sourceId: selectedSourceId,
+          frequency: selectedFrequency || undefined,
+          search: incomeSearchTerm,
+        }),
+      ]);
+      setIncomeSources(srcs);
+      setIncomeSummary(incSum);
+      setIncomes(incs);
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        handleSignOut(err.message);
+        return;
+      }
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    user,
+    period,
+    anchorDate,
+    selectedSourceId,
+    selectedFrequency,
+    incomeSearchTerm,
+    showAllTimeIncomes,
+    handleSignOut,
+  ]);
+
+  const loadData = useCallback(async () => {
+    if (activeSection === 'expenses') {
+      await loadExpensesData();
+    } else {
+      await loadIncomeData();
+    }
+  }, [activeSection, loadExpensesData, loadIncomeData]);
+
   useEffect(() => {
     if (user) {
       void loadData();
     }
   }, [user, loadData]);
 
+  // Expense handlers
   async function handleSaveExpense(
     payload: CreateExpensePayload,
     expenseId?: EntityId,
@@ -239,11 +341,58 @@ export default function App() {
     setSelectedSubcategoryId(subcategoryId);
   }
 
-  function handleClearFilters() {
+  function handleClearExpenseFilters() {
     setSearchTerm('');
     setSelectedCategoryId(undefined);
     setSelectedSubcategoryId(undefined);
     setShowAllTimeExpenses(false);
+  }
+
+  // Income handlers
+  async function handleSaveIncome(
+    payload: CreateIncomePayload,
+    incomeId?: EntityId,
+  ) {
+    if (incomeId !== undefined) {
+      await api.updateIncome(incomeId, payload);
+    } else {
+      await api.createIncome(payload);
+    }
+    await loadData();
+  }
+
+  async function handleDeleteIncome(id: EntityId) {
+    try {
+      await api.deleteIncome(id);
+      await loadData();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        handleSignOut(err.message);
+        return;
+      }
+      setError((err as Error).message);
+    }
+  }
+
+  async function handleCreateIncomeSource(payload: CreateIncomeSourcePayload) {
+    const created = await api.createIncomeSource(payload);
+    await loadData();
+    return created;
+  }
+
+  async function handleDeleteIncomeSource(id: EntityId) {
+    await api.deleteIncomeSource(id);
+    if (selectedSourceId === id) {
+      setSelectedSourceId(undefined);
+    }
+    await loadData();
+  }
+
+  function handleClearIncomeFilters() {
+    setIncomeSearchTerm('');
+    setSelectedSourceId(undefined);
+    setSelectedFrequency('');
+    setShowAllTimeIncomes(false);
   }
 
   if (authChecking) {
@@ -269,11 +418,18 @@ export default function App() {
     );
   }
 
-  const hasActiveFilters = Boolean(
+  const hasActiveExpenseFilters = Boolean(
     searchTerm.trim() ||
       selectedCategoryId !== undefined ||
       selectedSubcategoryId !== undefined ||
       showAllTimeExpenses,
+  );
+
+  const hasActiveIncomeFilters = Boolean(
+    incomeSearchTerm.trim() ||
+      selectedSourceId !== undefined ||
+      selectedFrequency !== '' ||
+      showAllTimeIncomes,
   );
 
   const selectedCategoryObj = categories.find(
@@ -281,12 +437,26 @@ export default function App() {
   );
   const filterSubcategories = selectedCategoryObj?.subcategories ?? [];
 
-  const prevTotal = summary?.previousPeriodTotal ?? 0;
-  const currTotal = summary?.totalAmount ?? 0;
-  const deltaPct =
-    prevTotal > 0 ? ((currTotal - prevTotal) / prevTotal) * 100 : null;
+  const prevExpenseTotal = summary?.previousPeriodTotal ?? 0;
+  const currExpenseTotal = summary?.totalAmount ?? 0;
+  const expenseDeltaPct =
+    prevExpenseTotal > 0
+      ? ((currExpenseTotal - prevExpenseTotal) / prevExpenseTotal) * 100
+      : null;
+
+  const prevIncomeTotal = incomeSummary?.previousPeriodTotal ?? 0;
+  const currIncomeTotal = incomeSummary?.totalAmount ?? 0;
+  const incomeDeltaPct =
+    prevIncomeTotal > 0
+      ? ((currIncomeTotal - prevIncomeTotal) / prevIncomeTotal) * 100
+      : null;
 
   const topCategory = summary?.byCategory[0];
+  const topSource = incomeSummary?.bySource[0];
+  const activeRangeLabel =
+    activeSection === 'expenses'
+      ? (summary?.range.label ?? anchorDate)
+      : (incomeSummary?.range.label ?? anchorDate);
 
   return (
     <div className="app-shell">
@@ -297,30 +467,60 @@ export default function App() {
           </div>
           <div>
             <h1>ExpensePulse</h1>
-            <p>Track expenses by category, subcategory, week, month & year</p>
+            <p>
+              {activeSection === 'expenses'
+                ? 'Track expenses by category, subcategory, week, month & year'
+                : 'Track income by source, frequency, week, month & year'}
+            </p>
           </div>
         </div>
 
         <div className="topbar-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setCategoryModalOpen(true)}
-          >
-            <FolderPlus size={16} />
-            Categories & Subcategories
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => {
-              setEditingExpense(null);
-              setExpenseModalOpen(true);
-            }}
-          >
-            <Plus size={16} />
-            Add Expense
-          </button>
+          {activeSection === 'expenses' ? (
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setCategoryModalOpen(true)}
+              >
+                <FolderPlus size={16} />
+                Categories & Subcategories
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setEditingExpense(null);
+                  setExpenseModalOpen(true);
+                }}
+              >
+                <Plus size={16} />
+                Add Expense
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setSourceModalOpen(true)}
+              >
+                <FolderPlus size={16} />
+                Income Sources
+              </button>
+              <button
+                type="button"
+                className="btn-primary btn-income"
+                onClick={() => {
+                  setEditingIncome(null);
+                  setIncomeModalOpen(true);
+                }}
+              >
+                <Plus size={16} />
+                Add Income
+              </button>
+            </>
+          )}
 
           <div className="user-pill" title={user.email}>
             <UserIcon size={14} />
@@ -341,22 +541,52 @@ export default function App() {
 
       <main className="main-content">
         <section className="controls-bar card">
-          <div className="period-tabs" role="tablist" aria-label="View period">
-            {PERIOD_OPTIONS.map((opt) => (
+          <div className="controls-left">
+            <div
+              className="section-tabs"
+              role="tablist"
+              aria-label="App section"
+            >
               <button
-                key={opt.value}
                 type="button"
                 role="tab"
-                aria-selected={period === opt.value}
-                className={`period-tab ${period === opt.value ? 'is-active' : ''}`}
-                onClick={() => {
-                  setPeriod(opt.value);
-                  setShowAllTimeExpenses(false);
-                }}
+                aria-selected={activeSection === 'expenses'}
+                className={`section-tab ${activeSection === 'expenses' ? 'is-active' : ''}`}
+                onClick={() => setActiveSection('expenses')}
               >
-                {opt.label}
+                <ArrowUpRight size={15} />
+                Expenses
               </button>
-            ))}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSection === 'income'}
+                className={`section-tab is-income-tab ${activeSection === 'income' ? 'is-active' : ''}`}
+                onClick={() => setActiveSection('income')}
+              >
+                <ArrowDownLeft size={15} />
+                Income
+              </button>
+            </div>
+
+            <div className="period-tabs" role="tablist" aria-label="View period">
+              {PERIOD_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={period === opt.value}
+                  className={`period-tab ${period === opt.value ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setPeriod(opt.value);
+                    setShowAllTimeExpenses(false);
+                    setShowAllTimeIncomes(false);
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="date-navigator">
@@ -373,7 +603,7 @@ export default function App() {
 
             <div className="period-label-pill">
               <Calendar size={15} />
-              <span>{summary?.range.label ?? anchorDate}</span>
+              <span>{activeRangeLabel}</span>
             </div>
 
             <button
@@ -420,276 +650,571 @@ export default function App() {
           </div>
         )}
 
-        <section className="kpi-grid">
-          <div className="card kpi-card">
-            <span className="kpi-label">
-              Total ({summary?.range.label ?? period})
-            </span>
-            <strong className="kpi-value">{formatCurrency(currTotal)}</strong>
-            <span className="kpi-meta">
-              {deltaPct === null ? (
-                <span>Previous {period}: {formatCurrency(prevTotal)}</span>
-              ) : (
-                <span className={deltaPct > 0 ? 'trend-up' : 'trend-down'}>
-                  {deltaPct > 0 ? (
-                    <TrendingUp size={13} />
-                  ) : (
-                    <TrendingDown size={13} />
-                  )}
-                  {deltaPct > 0 ? '+' : ''}
-                  {deltaPct.toFixed(1)}% vs prior {period}
+        {activeSection === 'expenses' ? (
+          <>
+            <section className="kpi-grid">
+              <div className="card kpi-card">
+                <span className="kpi-label">
+                  Total Spent ({summary?.range.label ?? period})
                 </span>
-              )}
-            </span>
-          </div>
-
-          <div className="card kpi-card">
-            <span className="kpi-label">Transactions</span>
-            <strong className="kpi-value">{summary?.expenseCount ?? 0}</strong>
-            <span className="kpi-meta">
-              {selectedCategoryId
-                ? 'Filtered by category'
-                : 'Across all categories'}
-            </span>
-          </div>
-
-          <div className="card kpi-card">
-            <span className="kpi-label">Average Expense</span>
-            <strong className="kpi-value">
-              {formatCurrency(summary?.averageExpense ?? 0)}
-            </strong>
-            <span className="kpi-meta">Per transaction in {period}</span>
-          </div>
-
-          <div className="card kpi-card">
-            <span className="kpi-label">Top Category</span>
-            <strong className="kpi-value kpi-value-sm">
-              {topCategory ? topCategory.categoryName : '—'}
-            </strong>
-            <span className="kpi-meta">
-              {topCategory
-                ? `${formatCurrency(topCategory.total)} (${topCategory.percentage.toFixed(0)}%)`
-                : 'No expenses yet'}
-            </span>
-          </div>
-        </section>
-
-        <section className="analytics-grid">
-          <TimelineChart
-            timeline={summary?.timeline ?? []}
-            period={period}
-            label={summary?.range.label ?? ''}
-          />
-          <CategoryBreakdown
-            items={summary?.byCategory ?? []}
-            selectedCategoryId={selectedCategoryId}
-            selectedSubcategoryId={selectedSubcategoryId}
-            onSelectCategory={handleSelectCategoryFilter}
-          />
-        </section>
-
-        <section className="card ledger-card">
-          <div className="ledger-header">
-            <div>
-              <h2 className="card-title">Expenses</h2>
-              <p className="card-subtitle">
-                {showAllTimeExpenses
-                  ? `Showing all matching expenses (${expenses.length})`
-                  : `Showing expenses for ${summary?.range.label ?? period} (${expenses.length})`}
-              </p>
-            </div>
-
-            <div className="ledger-filters">
-              <div className="search-box">
-                <Search size={15} />
-                <input
-                  type="search"
-                  placeholder="Search title, notes, sub..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <strong className="kpi-value">
+                  {formatCurrency(currExpenseTotal)}
+                </strong>
+                <span className="kpi-meta">
+                  {expenseDeltaPct === null ? (
+                    <span>
+                      Previous {period}: {formatCurrency(prevExpenseTotal)}
+                    </span>
+                  ) : (
+                    <span
+                      className={
+                        expenseDeltaPct > 0 ? 'trend-up' : 'trend-down'
+                      }
+                    >
+                      {expenseDeltaPct > 0 ? (
+                        <TrendingUp size={13} />
+                      ) : (
+                        <TrendingDown size={13} />
+                      )}
+                      {expenseDeltaPct > 0 ? '+' : ''}
+                      {expenseDeltaPct.toFixed(1)}% vs prior {period}
+                    </span>
+                  )}
+                </span>
               </div>
 
-              <select
-                value={selectedCategoryId !== undefined ? String(selectedCategoryId) : ''}
-                onChange={(e) => {
-                  const matched = categories.find(
-                    (c) => String(c.id) === e.target.value,
-                  );
-                  setSelectedCategoryId(matched?.id);
-                  setSelectedSubcategoryId(undefined);
-                }}
-                aria-label="Filter by category"
-              >
-                <option value="">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={String(cat.id)} value={String(cat.id)}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+              <div className="card kpi-card">
+                <span className="kpi-label">Transactions</span>
+                <strong className="kpi-value">
+                  {summary?.expenseCount ?? 0}
+                </strong>
+                <span className="kpi-meta">
+                  {selectedCategoryId
+                    ? 'Filtered by category'
+                    : 'Across all categories'}
+                </span>
+              </div>
 
-              {selectedCategoryId !== undefined &&
-                filterSubcategories.length > 0 && (
+              <div className="card kpi-card">
+                <span className="kpi-label">Average Expense</span>
+                <strong className="kpi-value">
+                  {formatCurrency(summary?.averageExpense ?? 0)}
+                </strong>
+                <span className="kpi-meta">Per transaction in {period}</span>
+              </div>
+
+              <div className="card kpi-card">
+                <span className="kpi-label">Top Category</span>
+                <strong className="kpi-value kpi-value-sm">
+                  {topCategory ? topCategory.categoryName : '—'}
+                </strong>
+                <span className="kpi-meta">
+                  {topCategory
+                    ? `${formatCurrency(topCategory.total)} (${topCategory.percentage.toFixed(0)}%)`
+                    : 'No expenses yet'}
+                </span>
+              </div>
+            </section>
+
+            <section className="analytics-grid">
+              <TimelineChart
+                timeline={summary?.timeline ?? []}
+                period={period}
+                label={summary?.range.label ?? ''}
+                variant="expense"
+              />
+              <CategoryBreakdown
+                items={summary?.byCategory ?? []}
+                selectedCategoryId={selectedCategoryId}
+                selectedSubcategoryId={selectedSubcategoryId}
+                onSelectCategory={handleSelectCategoryFilter}
+              />
+            </section>
+
+            <section className="card ledger-card">
+              <div className="ledger-header">
+                <div>
+                  <h2 className="card-title">Expenses</h2>
+                  <p className="card-subtitle">
+                    {showAllTimeExpenses
+                      ? `Showing all matching expenses (${expenses.length})`
+                      : `Showing expenses for ${summary?.range.label ?? period} (${expenses.length})`}
+                  </p>
+                </div>
+
+                <div className="ledger-filters">
+                  <div className="search-box">
+                    <Search size={15} />
+                    <input
+                      type="search"
+                      placeholder="Search title, notes, sub..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+
                   <select
                     value={
-                      selectedSubcategoryId !== undefined
-                        ? String(selectedSubcategoryId)
+                      selectedCategoryId !== undefined
+                        ? String(selectedCategoryId)
                         : ''
                     }
                     onChange={(e) => {
-                      const matched = filterSubcategories.find(
-                        (s) => String(s.id) === e.target.value,
+                      const matched = categories.find(
+                        (c) => String(c.id) === e.target.value,
                       );
-                      setSelectedSubcategoryId(matched?.id);
+                      setSelectedCategoryId(matched?.id);
+                      setSelectedSubcategoryId(undefined);
                     }}
-                    aria-label="Filter by subcategory"
+                    aria-label="Filter by category"
                   >
-                    <option value="">All Subcategories</option>
-                    {filterSubcategories.map((sub) => (
-                      <option key={String(sub.id)} value={String(sub.id)}>
-                        {sub.name}
+                    <option value="">All Categories</option>
+                    {categories.map((cat) => (
+                      <option key={String(cat.id)} value={String(cat.id)}>
+                        {cat.name}
                       </option>
                     ))}
                   </select>
-                )}
 
-              <label className="toggle-pill">
-                <input
-                  type="checkbox"
-                  checked={showAllTimeExpenses}
-                  onChange={(e) => setShowAllTimeExpenses(e.target.checked)}
-                />
-                <span>All time</span>
-              </label>
+                  {selectedCategoryId !== undefined &&
+                    filterSubcategories.length > 0 && (
+                      <select
+                        value={
+                          selectedSubcategoryId !== undefined
+                            ? String(selectedSubcategoryId)
+                            : ''
+                        }
+                        onChange={(e) => {
+                          const matched = filterSubcategories.find(
+                            (s) => String(s.id) === e.target.value,
+                          );
+                          setSelectedSubcategoryId(matched?.id);
+                        }}
+                        aria-label="Filter by subcategory"
+                      >
+                        <option value="">All Subcategories</option>
+                        {filterSubcategories.map((sub) => (
+                          <option key={String(sub.id)} value={String(sub.id)}>
+                            {sub.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
 
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={handleClearFilters}
-                >
-                  <X size={14} />
-                  Clear filters
-                </button>
-              )}
-            </div>
-          </div>
+                  <label className="toggle-pill">
+                    <input
+                      type="checkbox"
+                      checked={showAllTimeExpenses}
+                      onChange={(e) => setShowAllTimeExpenses(e.target.checked)}
+                    />
+                    <span>All time</span>
+                  </label>
 
-          {loading && expenses.length === 0 ? (
-            <div className="empty-ledger">Loading expenses...</div>
-          ) : expenses.length === 0 ? (
-            <div className="empty-ledger">
-              <p>No expenses found for this view.</p>
-              <div className="topbar-actions">
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={handleClearFilters}
-                  >
-                    <X size={16} />
-                    Clear filters
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => {
-                    setEditingExpense(null);
-                    setExpenseModalOpen(true);
-                  }}
-                >
-                  <Plus size={16} />
-                  Add Expense
-                </button>
+                  {hasActiveExpenseFilters && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={handleClearExpenseFilters}
+                    >
+                      <X size={14} />
+                      Clear filters
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="table-wrap">
-              <table className="expense-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Expense</th>
-                    <th>Category & Subcategory</th>
-                    <th className="num">Amount</th>
-                    <th className="actions-col">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {expenses.map((exp) => (
-                    <tr key={exp.id}>
-                      <td className="date-cell">
-                        {formatDisplayDate(exp.expenseDate)}
-                      </td>
-                      <td>
-                        <div className="expense-title">{exp.title}</div>
-                        {exp.notes && (
-                          <div className="expense-notes">{exp.notes}</div>
-                        )}
-                      </td>
-                      <td>
-                        <div className="category-cell-stack">
-                          <span
-                            className="category-pill"
-                            style={{
-                              borderColor: `${exp.category?.color ?? '#6366f1'}40`,
-                              backgroundColor: `${exp.category?.color ?? '#6366f1'}15`,
-                            }}
-                          >
-                            <span
-                              className="cat-dot"
-                              style={{
-                                backgroundColor:
-                                  exp.category?.color ?? '#6366f1',
+
+              {loading && expenses.length === 0 ? (
+                <div className="empty-ledger">Loading expenses...</div>
+              ) : expenses.length === 0 ? (
+                <div className="empty-ledger">
+                  <p>No expenses found for this view.</p>
+                  <div className="topbar-actions">
+                    {hasActiveExpenseFilters && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={handleClearExpenseFilters}
+                      >
+                        <X size={16} />
+                        Clear filters
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => {
+                        setEditingExpense(null);
+                        setExpenseModalOpen(true);
+                      }}
+                    >
+                      <Plus size={16} />
+                      Add Expense
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="expense-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Expense</th>
+                        <th>Category & Subcategory</th>
+                        <th className="num">Amount</th>
+                        <th className="actions-col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {expenses.map((exp) => (
+                        <tr key={String(exp.id)}>
+                          <td className="date-cell">
+                            {formatDisplayDate(exp.expenseDate)}
+                          </td>
+                          <td>
+                            <div className="expense-title">{exp.title}</div>
+                            {exp.notes && (
+                              <div className="expense-notes">{exp.notes}</div>
+                            )}
+                          </td>
+                          <td>
+                            <div className="category-cell-stack">
+                              <span
+                                className="category-pill"
+                                style={{
+                                  borderColor: `${exp.category?.color ?? '#6366f1'}40`,
+                                  backgroundColor: `${exp.category?.color ?? '#6366f1'}15`,
+                                }}
+                              >
+                                <span
+                                  className="cat-dot"
+                                  style={{
+                                    backgroundColor:
+                                      exp.category?.color ?? '#6366f1',
+                                  }}
+                                >
+                                  <CategoryIcon
+                                    icon={exp.category?.icon}
+                                    size={12}
+                                  />
+                                </span>
+                                {exp.category?.name ?? 'Uncategorized'}
+                              </span>
+                              {exp.subcategory && (
+                                <span className="subcategory-badge">
+                                  {exp.subcategory.name}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="num amount-cell">
+                            {formatCurrency(exp.amount)}
+                          </td>
+                          <td className="actions-col">
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              title="Edit expense"
+                              onClick={() => {
+                                setEditingExpense(exp);
+                                setExpenseModalOpen(true);
                               }}
                             >
-                              <CategoryIcon
-                                icon={exp.category?.icon}
-                                size={12}
-                              />
-                            </span>
-                            {exp.category?.name ?? 'Uncategorized'}
-                          </span>
-                          {exp.subcategory && (
-                            <span className="subcategory-badge">
-                              {exp.subcategory.name}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="num amount-cell">
-                        {formatCurrency(exp.amount)}
-                      </td>
-                      <td className="actions-col">
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          title="Edit expense"
-                          onClick={() => {
-                            setEditingExpense(exp);
-                            setExpenseModalOpen(true);
-                          }}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn danger"
-                          title="Delete expense"
-                          onClick={() => void handleDeleteExpense(exp.id)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              title="Delete expense"
+                              onClick={() => void handleDeleteExpense(exp.id)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="kpi-grid">
+              <div className="card kpi-card">
+                <span className="kpi-label">
+                  Total Income ({incomeSummary?.range.label ?? period})
+                </span>
+                <strong className="kpi-value is-positive">
+                  {formatCurrency(currIncomeTotal)}
+                </strong>
+                <span className="kpi-meta">
+                  {incomeDeltaPct === null ? (
+                    <span>
+                      Previous {period}: {formatCurrency(prevIncomeTotal)}
+                    </span>
+                  ) : (
+                    <span
+                      className={
+                        incomeDeltaPct >= 0 ? 'trend-down' : 'trend-up'
+                      }
+                    >
+                      {incomeDeltaPct >= 0 ? (
+                        <TrendingUp size={13} />
+                      ) : (
+                        <TrendingDown size={13} />
+                      )}
+                      {incomeDeltaPct >= 0 ? '+' : ''}
+                      {incomeDeltaPct.toFixed(1)}% vs prior {period}
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              <div className="card kpi-card">
+                <span className="kpi-label">Recurring Income</span>
+                <strong className="kpi-value">
+                  {formatCurrency(incomeSummary?.recurringTotal ?? 0)}
+                </strong>
+                <span className="kpi-meta">
+                  One-time: {formatCurrency(incomeSummary?.oneTimeTotal ?? 0)}
+                </span>
+              </div>
+
+              <div className="card kpi-card">
+                <span className="kpi-label">Average Entry</span>
+                <strong className="kpi-value">
+                  {formatCurrency(incomeSummary?.averageIncome ?? 0)}
+                </strong>
+                <span className="kpi-meta">
+                  Across {incomeSummary?.incomeCount ?? 0} income{' '}
+                  {incomeSummary?.incomeCount === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+
+              <div className="card kpi-card">
+                <span className="kpi-label">Top Income Source</span>
+                <strong className="kpi-value kpi-value-sm">
+                  {topSource ? topSource.sourceName : '—'}
+                </strong>
+                <span className="kpi-meta">
+                  {topSource
+                    ? `${formatCurrency(topSource.total)} (${topSource.percentage.toFixed(0)}%)`
+                    : 'No income yet'}
+                </span>
+              </div>
+            </section>
+
+            <section className="analytics-grid">
+              <TimelineChart
+                timeline={incomeSummary?.timeline ?? []}
+                period={period}
+                label={incomeSummary?.range.label ?? ''}
+                variant="income"
+              />
+              <IncomeSourceBreakdown
+                items={incomeSummary?.bySource ?? []}
+                selectedSourceId={selectedSourceId}
+                onSelectSource={setSelectedSourceId}
+              />
+            </section>
+
+            <section className="card ledger-card">
+              <div className="ledger-header">
+                <div>
+                  <h2 className="card-title">Income Ledger</h2>
+                  <p className="card-subtitle">
+                    {showAllTimeIncomes
+                      ? `Showing all matching income entries (${incomes.length})`
+                      : `Showing income for ${incomeSummary?.range.label ?? period} (${incomes.length})`}
+                  </p>
+                </div>
+
+                <div className="ledger-filters">
+                  <div className="search-box">
+                    <Search size={15} />
+                    <input
+                      type="search"
+                      placeholder="Search title or notes..."
+                      value={incomeSearchTerm}
+                      onChange={(e) => setIncomeSearchTerm(e.target.value)}
+                    />
+                  </div>
+
+                  <select
+                    value={
+                      selectedSourceId !== undefined
+                        ? String(selectedSourceId)
+                        : ''
+                    }
+                    onChange={(e) => {
+                      const matched = incomeSources.find(
+                        (s) => String(s.id) === e.target.value,
+                      );
+                      setSelectedSourceId(matched?.id);
+                    }}
+                    aria-label="Filter by income source"
+                  >
+                    <option value="">All Sources</option>
+                    {incomeSources.map((src) => (
+                      <option key={String(src.id)} value={String(src.id)}>
+                        {src.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={selectedFrequency}
+                    onChange={(e) =>
+                      setSelectedFrequency(
+                        e.target.value as IncomeFrequency | '',
+                      )
+                    }
+                    aria-label="Filter by frequency"
+                  >
+                    <option value="">All Frequencies</option>
+                    <option value="one-time">One-time</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+
+                  <label className="toggle-pill">
+                    <input
+                      type="checkbox"
+                      checked={showAllTimeIncomes}
+                      onChange={(e) => setShowAllTimeIncomes(e.target.checked)}
+                    />
+                    <span>All time</span>
+                  </label>
+
+                  {hasActiveIncomeFilters && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={handleClearIncomeFilters}
+                    >
+                      <X size={14} />
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {loading && incomes.length === 0 ? (
+                <div className="empty-ledger">Loading income entries...</div>
+              ) : incomes.length === 0 ? (
+                <div className="empty-ledger">
+                  <p>No income entries found for this view.</p>
+                  <div className="topbar-actions">
+                    {hasActiveIncomeFilters && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={handleClearIncomeFilters}
+                      >
+                        <X size={16} />
+                        Clear filters
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-primary btn-income"
+                      onClick={() => {
+                        setEditingIncome(null);
+                        setIncomeModalOpen(true);
+                      }}
+                    >
+                      <Plus size={16} />
+                      Add Income
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="expense-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Income</th>
+                        <th>Source & Frequency</th>
+                        <th className="num">Amount</th>
+                        <th className="actions-col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {incomes.map((inc) => (
+                        <tr key={String(inc.id)}>
+                          <td className="date-cell">
+                            {formatDisplayDate(inc.incomeDate)}
+                          </td>
+                          <td>
+                            <div className="expense-title">{inc.title}</div>
+                            {inc.notes && (
+                              <div className="expense-notes">{inc.notes}</div>
+                            )}
+                          </td>
+                          <td>
+                            <div className="category-cell-stack">
+                              <span
+                                className="category-pill"
+                                style={{
+                                  borderColor: `${inc.source?.color ?? '#10b981'}40`,
+                                  backgroundColor: `${inc.source?.color ?? '#10b981'}15`,
+                                }}
+                              >
+                                <span
+                                  className="cat-dot"
+                                  style={{
+                                    backgroundColor:
+                                      inc.source?.color ?? '#10b981',
+                                  }}
+                                >
+                                  <CategoryIcon
+                                    icon={inc.source?.icon}
+                                    size={12}
+                                  />
+                                </span>
+                                {inc.source?.name ?? 'Other Income'}
+                              </span>
+                              <span className="subcategory-badge">
+                                {FREQUENCY_LABELS[inc.frequency]}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="num amount-cell is-positive">
+                            +{formatCurrency(inc.amount)}
+                          </td>
+                          <td className="actions-col">
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              title="Edit income"
+                              onClick={() => {
+                                setEditingIncome(inc);
+                                setIncomeModalOpen(true);
+                              }}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              title="Delete income"
+                              onClick={() => void handleDeleteIncome(inc.id)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </main>
 
       {expenseModalOpen && (
@@ -714,6 +1239,28 @@ export default function App() {
           onDeleteCategory={handleDeleteCategory}
           onCreateSubcategory={handleCreateSubcategory}
           onDeleteSubcategory={handleDeleteSubcategory}
+        />
+      )}
+
+      {incomeModalOpen && (
+        <IncomeFormModal
+          sources={incomeSources}
+          initialIncome={editingIncome}
+          onClose={() => {
+            setIncomeModalOpen(false);
+            setEditingIncome(null);
+          }}
+          onSaveIncome={handleSaveIncome}
+          onQuickCreateSource={handleCreateIncomeSource}
+        />
+      )}
+
+      {sourceModalOpen && (
+        <IncomeSourceManagerModal
+          sources={incomeSources}
+          onClose={() => setSourceModalOpen(false)}
+          onCreateSource={handleCreateIncomeSource}
+          onDeleteSource={handleDeleteIncomeSource}
         />
       )}
     </div>

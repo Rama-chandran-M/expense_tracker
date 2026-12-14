@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
-  IsInt,
+  IsIn,
+  IsMongoId,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -8,10 +9,10 @@ import {
   IsString,
   Matches,
   MaxLength,
-  Min,
 } from 'class-validator';
+import type { IncomeFrequency } from '../schemas/income.schema';
 
-export class CreateExpenseDto {
+export class CreateIncomeDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(160)
@@ -24,20 +25,16 @@ export class CreateExpenseDto {
 
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'expenseDate must be formatted as YYYY-MM-DD',
+    message: 'incomeDate must be formatted as YYYY-MM-DD',
   })
-  expenseDate: string;
+  incomeDate: string;
 
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  categoryId: number;
+  @IsMongoId()
+  sourceId: string;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  subcategoryId?: number;
+  @IsIn(['one-time', 'weekly', 'monthly', 'yearly'])
+  frequency?: IncomeFrequency;
 
   @IsOptional()
   @IsString()

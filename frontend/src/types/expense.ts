@@ -1,5 +1,6 @@
 export type ExpensePeriod = 'week' | 'month' | 'year';
 export type EntityId = string | number;
+export type IncomeFrequency = 'one-time' | 'weekly' | 'monthly' | 'yearly';
 
 export interface AuthUser {
   id: EntityId;
@@ -113,5 +114,69 @@ export interface CreateExpensePayload {
   expenseDate: string;
   categoryId: EntityId;
   subcategoryId?: EntityId | null;
+  notes?: string;
+}
+
+export interface IncomeSource {
+  id: EntityId;
+  name: string;
+  color: string;
+  icon: string;
+  isDefault?: boolean;
+  createdAt: string;
+}
+
+export interface Income {
+  id: EntityId;
+  title: string;
+  amount: number;
+  incomeDate: string;
+  frequency: IncomeFrequency;
+  notes: string | null;
+  sourceId: EntityId;
+  source: IncomeSource | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IncomeSourceBreakdownItem {
+  sourceId: EntityId;
+  sourceName: string;
+  color: string;
+  icon: string;
+  total: number;
+  count: number;
+  percentage: number;
+}
+
+export interface IncomeSummary {
+  period: ExpensePeriod;
+  range: {
+    startDate: string;
+    endDate: string;
+    label: string;
+  };
+  totalAmount: number;
+  incomeCount: number;
+  averageIncome: number;
+  previousPeriodTotal: number;
+  recurringTotal: number;
+  oneTimeTotal: number;
+  bySource: IncomeSourceBreakdownItem[];
+  timeline: TimelinePoint[];
+}
+
+export interface CreateIncomeSourcePayload {
+  name: string;
+  color?: string;
+  icon?: string;
+}
+
+export interface CreateIncomePayload {
+  title: string;
+  amount: number;
+  incomeDate: string;
+  sourceId: EntityId;
+  frequency?: IncomeFrequency;
   notes?: string;
 }
