@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ExpensePulse</string>
+    <string name="title_activity_main">ExpensePulse</string>
+    <string name="package_name">com.expensepulse.app</string>
+    <string name="custom_url_scheme">com.expensepulse.app</string>
+</resources>

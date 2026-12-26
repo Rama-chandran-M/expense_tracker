@@ -1203,7 +1203,8 @@ textarea {
 
 @media (max-width: 640px) {
   .app-shell {
-    padding: 14px 12px calc(28px + env(safe-area-inset-bottom));
+    padding: calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+      calc(28px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   }
 
   .topbar {
@@ -1500,7 +1501,8 @@ textarea {
   }
 
   .auth-shell {
-    padding: 18px 14px;
+    padding: calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+      calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
     align-items: start;
   }
 
