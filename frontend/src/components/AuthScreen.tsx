@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Fingerprint,
   Lock,
   Mail,
   User,
@@ -11,12 +10,6 @@ import {
 } from 'lucide-react';
 import { api, setAuthToken } from '../api/client';
 import type { AuthUser } from '../types/expense';
-import {
-  authenticateWithPasskey,
-  formatPasskeyError,
-  isPasskeySupported,
-  registerPasskey,
-} from '../utils/passkey';
 
 interface AuthScreenProps {
   initialMessage?: string | null;
@@ -35,47 +28,11 @@ export function AuthScreen({
   const [showPassword, setShowPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
-  const [biometricLoading, setBiometricLoading] = useState(false);
-  const [passkeySupported, setPasskeySupported] = useState(false);
-  const [enableBiometricOnSignUp, setEnableBiometricOnSignUp] = useState(false);
-  const [pendingUserAfterNotice, setPendingUserAfterNotice] =
-    useState<AuthUser | null>(null);
-  const [biometricNotice, setBiometricNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(initialMessage ?? null);
-
-  useEffect(() => {
-    let active = true;
-    void isPasskeySupported().then((supported) => {
-      if (active) setPasskeySupported(supported);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   function switchMode(nextMode: 'signin' | 'signup') {
     setMode(nextMode);
     setError(null);
-    setBiometricNotice(null);
-    setPendingUserAfterNotice(null);
-  }
-
-  async function handleBiometricSignIn() {
-    setError(null);
-    setBiometricLoading(true);
-    try {
-      const { challengeId, options } = await api.getPasskeyLoginOptions(
-        email.trim() || undefined,
-      );
-      const assertion = await authenticateWithPasskey(options);
-      const response = await api.verifyPasskeyLogin(challengeId, assertion);
-      setAuthToken(response.accessToken);
-      onAuthenticated(response.user);
-    } catch (err) {
-      setError(formatPasskeyError(err));
-    } finally {
-      setBiometricLoading(false);
-    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -120,22 +77,6 @@ export function AuthScreen({
             });
 
       setAuthToken(response.accessToken);
-
-      if (mode === 'signup' && enableBiometricOnSignUp && passkeySupported) {
-        try {
-          const { challengeId, options } =
-            await api.getPasskeyRegistrationOptions();
-          const credential = await registerPasskey(options);
-          await api.verifyPasskeyRegistration(challengeId, credential);
-        } catch (bioErr) {
-          setPendingUserAfterNotice(response.user);
-          setBiometricNotice(
-            `Account created and signed in, but biometric setup did not finish: ${formatPasskeyError(bioErr)}`,
-          );
-          return;
-        }
-      }
-
       onAuthenticated(response.user);
     } catch (err) {
       setError((err as Error).message);
@@ -224,20 +165,6 @@ export function AuthScreen({
 
           <form onSubmit={handleSubmit} className="modal-form">
             {error && <div className="alert-error">{error}</div>}
-            {biometricNotice && (
-              <div className="alert-warning">
-                <p>{biometricNotice}</p>
-                {pendingUserAfterNotice && (
-                  <button
-                    type="button"
-                    className="btn-primary auth-submit"
-                    onClick={() => onAuthenticated(pendingUserAfterNotice)}
-                  >
-                    Continue to ExpensePulse
-                  </button>
-                )}
-              </div>
-            )}
 
             {mode === 'signup' && (
               <label className="field">
@@ -323,70 +250,19 @@ export function AuthScreen({
               </label>
             )}
 
-            {mode === 'signup' && (
-              <div className="biometric-toggle-card">
-                <div className="biometric-toggle-copy">
-                  <span className="biometric-toggle-title">
-                    <Fingerprint size={16} />
-                    <span>Enable biometric sign-in (Passkey)</span>
-                  </span>
-                  <span className="biometric-toggle-hint">
-                    {passkeySupported
-                      ? 'Registers a public key on the server — your fingerprint or face never leaves your device.'
-                      : 'Biometric passkeys are not available on this device/browser.'}
-                  </span>
-                </div>
-                <label className="biometric-switch">
-                  <input
-                    type="checkbox"
-                    checked={enableBiometricOnSignUp && passkeySupported}
-                    disabled={!passkeySupported || submitting}
-                    onChange={(e) =>
-                      setEnableBiometricOnSignUp(e.target.checked)
-                    }
-                    aria-label="Enable biometric sign-in"
-                  />
-                  <span className="biometric-slider" />
-                </label>
-              </div>
-            )}
-
             <button
               type="submit"
               className="btn-primary auth-submit"
-              disabled={submitting || biometricLoading || Boolean(pendingUserAfterNotice)}
+              disabled={submitting}
             >
               {submitting
                 ? mode === 'signup'
-                  ? enableBiometricOnSignUp && passkeySupported
-                    ? 'Creating account & setting up biometric...'
-                    : 'Creating account...'
+                  ? 'Creating account...'
                   : 'Signing in...'
                 : mode === 'signup'
                   ? 'Create Account'
                   : 'Sign In'}
             </button>
-
-            {mode === 'signin' && passkeySupported && (
-              <>
-                <div className="auth-divider">
-                  <span>or</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary btn-biometric"
-                  disabled={submitting || biometricLoading}
-                  onClick={() => void handleBiometricSignIn()}
-                >
-                  <Fingerprint size={18} />
-                  <span>
-                    {biometricLoading
-                      ? 'Waiting for biometric...'
-                      : 'Sign in with Biometric (Passkey)'}
-                  </span>
-                </button>
-              </>
-            )}
           </form>
 
           <p className="auth-switch-hint">

@@ -1,8 +1,4 @@
 import type {
-  PublicKeyCredentialCreationOptionsJSON,
-  PublicKeyCredentialRequestOptionsJSON,
-} from '@simplewebauthn/browser';
-import type {
   AuthResponse,
   AuthUser,
   Category,
@@ -136,73 +132,6 @@ export const api = {
 
   getMe(): Promise<AuthUser> {
     return request<AuthUser>('/auth/me');
-  },
-
-  getPasskeyRegistrationOptions(): Promise<{
-    challengeId: string;
-    options: PublicKeyCredentialCreationOptionsJSON;
-  }> {
-    return request('/auth/passkey/register/options', {
-      method: 'POST',
-    });
-  },
-
-  verifyPasskeyRegistration(
-    challengeId: string,
-    response: Record<string, unknown>,
-  ): Promise<{ verified: true; credentialId: string }> {
-    return request('/auth/passkey/register/verify', {
-      method: 'POST',
-      body: JSON.stringify({ challengeId, response }),
-    });
-  },
-
-  getPasskeyLoginOptions(email?: string): Promise<{
-    challengeId: string;
-    options: PublicKeyCredentialRequestOptionsJSON;
-  }> {
-    const trimmed = email?.trim();
-    return request(
-      '/auth/passkey/login/options',
-      {
-        method: 'POST',
-        body: JSON.stringify(trimmed ? { email: trimmed } : {}),
-      },
-      { skipUnauthorizedHandler: true },
-    );
-  },
-
-  verifyPasskeyLogin(
-    challengeId: string,
-    response: Record<string, unknown>,
-  ): Promise<AuthResponse> {
-    return request<AuthResponse>(
-      '/auth/passkey/login/verify',
-      {
-        method: 'POST',
-        body: JSON.stringify({ challengeId, response }),
-      },
-      { skipUnauthorizedHandler: true },
-    );
-  },
-
-  listPasskeys(): Promise<
-    Array<{
-      id: string;
-      credentialId: string;
-      deviceType: 'singleDevice' | 'multiDevice';
-      backedUp: boolean;
-      transports: string[];
-      createdAt: string;
-    }>
-  > {
-    return request('/auth/passkey/credentials');
-  },
-
-  deletePasskey(id: string): Promise<{ deleted: true; id: string }> {
-    return request(`/auth/passkey/credentials/${id}`, {
-      method: 'DELETE',
-    });
   },
 
   getCategories(): Promise<Category[]> {

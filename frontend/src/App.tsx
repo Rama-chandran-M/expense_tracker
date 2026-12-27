@@ -484,9 +484,7 @@ export default function App() {
                 onClick={() => setCategoryModalOpen(true)}
               >
                 <FolderPlus size={16} />
-                <span>
-                  Categories<span className="desktop-only-text"> & Subcategories</span>
-                </span>
+                Categories & Subcategories
               </button>
               <button
                 type="button"

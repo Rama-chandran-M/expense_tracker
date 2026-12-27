@@ -57,10 +57,6 @@ textarea {
   gap: 12px;
 }
 
-.brand > div {
-  min-width: 0;
-}
-
 .brand-icon {
   width: 42px;
   height: 42px;
@@ -69,7 +65,6 @@ textarea {
   color: #fff;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
 }
 
 .brand h1 {
@@ -97,8 +92,6 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  min-width: 0;
-  max-width: 100%;
 }
 
 .btn-primary,
@@ -114,12 +107,6 @@ textarea {
   cursor: pointer;
   border: 1px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-primary svg,
-.btn-secondary svg,
-.btn-link svg {
-  flex-shrink: 0;
 }
 
 .btn-primary {
@@ -186,7 +173,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  min-width: 0;
 }
 
 .controls-bar {
@@ -298,16 +284,6 @@ textarea {
   justify-content: center;
 }
 
-.period-label-pill svg {
-  flex-shrink: 0;
-}
-
-.period-label-pill span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .date-jump-input {
   padding: 5px 8px;
   border: 1px solid var(--border);
@@ -315,8 +291,6 @@ textarea {
   font-size: 0.82rem;
   color: var(--text);
   background: var(--surface);
-  min-width: 0;
-  max-width: 100%;
 }
 
 .kpi-grid {
@@ -330,14 +304,12 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 0;
 }
 
 .kpi-label {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
-  overflow-wrap: anywhere;
 }
 
 .kpi-value {
@@ -345,7 +317,6 @@ textarea {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
 }
 
 .kpi-value-sm {
@@ -378,7 +349,7 @@ textarea {
 
 .analytics-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-columns: 1.65fr 1fr;
   gap: 16px;
 }
 
@@ -386,7 +357,6 @@ textarea {
 .breakdown-card,
 .ledger-card {
   padding: 18px 20px;
-  min-width: 0;
 }
 
 .card-header {
@@ -436,8 +406,6 @@ textarea {
   gap: 8px;
   height: 210px;
   padding-top: 10px;
-  width: 100%;
-  max-width: 100%;
 }
 
 .bar-chart-dense {
@@ -559,7 +527,6 @@ textarea {
 .breakdown-subchip {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
   padding: 3px 8px;
   border-radius: 99px;
@@ -567,8 +534,6 @@ textarea {
   background: var(--surface);
   color: var(--text-muted);
   font-size: 0.74rem;
-  max-width: 100%;
-  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -610,20 +575,16 @@ textarea {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .breakdown-count {
   color: var(--text-muted);
   font-weight: 400;
-  flex-shrink: 0;
 }
 
 .breakdown-amount {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
 }
 
 .breakdown-pct {
@@ -681,18 +642,12 @@ textarea {
   color: var(--text-muted);
 }
 
-.search-box svg {
-  flex-shrink: 0;
-}
-
 .search-box input {
   border: none;
   outline: none;
   font-size: 0.86rem;
   color: var(--text);
   width: 170px;
-  min-width: 0;
-  flex: 1;
 }
 
 .ledger-filters select {
@@ -757,14 +712,12 @@ textarea {
 
 .expense-title {
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .expense-notes {
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 2px;
-  overflow-wrap: anywhere;
 }
 
 .amount-cell {
@@ -788,8 +741,7 @@ textarea {
   border: 1px solid var(--border);
   font-size: 0.8rem;
   font-weight: 600;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .subcategory-badge {
@@ -801,8 +753,7 @@ textarea {
   color: var(--text-muted);
   font-size: 0.76rem;
   font-weight: 600;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .modal-backdrop {
@@ -818,10 +769,8 @@ textarea {
 .modal-panel {
   width: 100%;
   max-width: 480px;
-  max-height: 90dvh;
+  max-height: 90vh;
   overflow-y: auto;
-  overflow-x: hidden;
-  min-width: 0;
   background: var(--surface);
   border-radius: 14px;
   padding: 20px;
@@ -836,19 +785,12 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
   margin-bottom: 16px;
-}
-
-.modal-header .icon-btn {
-  flex-shrink: 0;
 }
 
 .modal-header h3 {
   margin: 0;
   font-size: 1.1rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .modal-form {
@@ -878,7 +820,7 @@ textarea {
 
 .field-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
@@ -886,8 +828,6 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .inline-category-box {
@@ -898,12 +838,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0;
-}
-
-.inline-category-box input {
-  width: 100%;
-  min-width: 0;
 }
 
 .color-swatches {
@@ -989,11 +923,6 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.category-manage-top .icon-btn {
-  flex-shrink: 0;
 }
 
 .subcat-pills {
@@ -1036,13 +965,10 @@ textarea {
 .subcat-add-row {
   display: flex;
   gap: 8px;
-  min-width: 0;
 }
 
 .subcat-add-row input {
   flex: 1;
-  min-width: 0;
-  width: 100%;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 9px;
@@ -1051,18 +977,11 @@ textarea {
   color: var(--text);
 }
 
-.subcat-add-row button {
-  flex-shrink: 0;
-}
-
 .category-chip-info {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
   font-weight: 600;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .default-tag {
@@ -1088,17 +1007,6 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.banner-error span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.banner-error .btn-link {
-  flex-shrink: 0;
 }
 
 .user-pill {
@@ -1112,15 +1020,10 @@ textarea {
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--text);
-  min-width: 0;
-}
-
-.user-pill svg {
-  flex-shrink: 0;
 }
 
 .auth-loading {
-  min-height: 100dvh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1130,7 +1033,7 @@ textarea {
 }
 
 .auth-shell {
-  min-height: 100dvh;
+  min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 28px 20px;
@@ -1140,7 +1043,7 @@ textarea {
   width: 100%;
   max-width: 960px;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: 1.05fr 1fr;
   gap: 32px;
   align-items: center;
 }
@@ -1194,7 +1097,7 @@ textarea {
 
 .auth-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
@@ -1250,14 +1153,8 @@ textarea {
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
-.input-with-icon > svg {
-  flex-shrink: 0;
-}
-
 .input-with-icon input {
   flex: 1;
-  min-width: 0;
-  width: 100%;
   border: none;
   outline: none;
   padding: 9px 2px;
@@ -1268,7 +1165,6 @@ textarea {
 .password-toggle {
   display: inline-grid;
   place-items: center;
-  flex-shrink: 0;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -1285,142 +1181,6 @@ textarea {
   padding: 10px 16px;
 }
 
-.alert-warning {
-  padding: 12px;
-  border-radius: 9px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
-  font-size: 0.84rem;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.alert-warning p {
-  margin: 0;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.biometric-toggle-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
-  min-width: 0;
-}
-
-.biometric-toggle-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.biometric-toggle-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.biometric-toggle-title svg {
-  color: var(--primary);
-  flex-shrink: 0;
-}
-
-.biometric-toggle-hint {
-  font-size: 0.76rem;
-  line-height: 1.35;
-  color: var(--text-muted);
-}
-
-.biometric-switch {
-  position: relative;
-  display: inline-block;
-  width: 44px;
-  height: 26px;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.biometric-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-  position: absolute;
-}
-
-.biometric-slider {
-  position: absolute;
-  inset: 0;
-  background: #cbd5e1;
-  border-radius: 999px;
-  transition: background-color 0.2s ease;
-}
-
-.biometric-slider::before {
-  content: '';
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  left: 3px;
-  top: 3px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
-  transition: transform 0.2s ease;
-}
-
-.biometric-switch input:checked + .biometric-slider {
-  background: var(--primary);
-}
-
-.biometric-switch input:checked + .biometric-slider::before {
-  transform: translateX(18px);
-}
-
-.biometric-switch input:disabled + .biometric-slider {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.biometric-switch input:focus-visible + .biometric-slider {
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
-}
-
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-.btn-biometric {
-  min-height: 44px;
-  width: 100%;
-  padding: 10px 14px;
-  font-size: 0.88rem;
-}
-
 .auth-switch-hint {
   margin: 16px 0 0;
   text-align: center;
@@ -1433,18 +1193,17 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .analytics-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
   .auth-layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
     max-width: 480px;
   }
 }
 
 @media (max-width: 640px) {
   .app-shell {
-    padding: calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
-      calc(28px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    padding: 14px 12px calc(28px + env(safe-area-inset-bottom));
   }
 
   .topbar {
@@ -1460,21 +1219,11 @@ textarea {
     font-size: 0.78rem;
   }
 
-  .desktop-only-text {
-    display: none;
-  }
-
   .topbar-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-  }
-
-  .empty-ledger .topbar-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
   }
 
   .topbar-actions .btn-primary,
@@ -1483,9 +1232,6 @@ textarea {
     padding: 9px 10px;
     font-size: 0.82rem;
     white-space: nowrap;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .user-pill {
@@ -1519,27 +1265,25 @@ textarea {
   }
 
   .section-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
   }
 
   .period-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .section-tab,
   .period-tab {
     justify-content: center;
     min-height: 38px;
-    padding: 7px 6px;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    min-width: 0;
+    padding: 7px 8px;
+    font-size: 0.82rem;
   }
 
   .date-navigator {
     width: 100%;
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    grid-template-columns: 40px 1fr 40px;
     gap: 6px;
   }
 
@@ -1614,23 +1358,19 @@ textarea {
 
   .bar-chart {
     height: 175px;
-    width: 100%;
-    max-width: 100%;
     overflow-x: auto;
-    overflow-y: hidden;
     padding-bottom: 4px;
     -webkit-overflow-scrolling: touch;
   }
 
   .bar-chart-dense .bar-col {
-    flex: 0 0 18px;
-    min-width: 18px;
+    min-width: 16px;
   }
 
   .ledger-filters {
     width: 100%;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 
@@ -1670,7 +1410,7 @@ textarea {
 
   .expense-table tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr auto;
     gap: 8px 10px;
     padding: 12px;
     margin-bottom: 10px;
@@ -1718,28 +1458,11 @@ textarea {
     grid-column: 2;
     grid-row: 3;
     justify-self: end;
-    display: flex;
-    align-items: center;
-    gap: 4px;
   }
 
   .expense-table td:nth-child(5) .icon-btn {
     width: 38px;
     height: 38px;
-  }
-
-  .swatch {
-    width: 28px;
-    height: 28px;
-  }
-
-  .icon-choice {
-    width: 38px;
-    height: 38px;
-  }
-
-  .subcat-remove {
-    padding: 2px;
   }
 
   .modal-backdrop {
@@ -1752,13 +1475,11 @@ textarea {
     max-width: 100%;
     max-height: 92dvh;
     border-radius: 18px 18px 0 0;
-    padding: 18px calc(16px + env(safe-area-inset-right))
-      calc(18px + env(safe-area-inset-bottom))
-      calc(16px + env(safe-area-inset-left));
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   }
 
   .field-row {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 
   .field input,
@@ -1771,7 +1492,7 @@ textarea {
 
   .modal-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
   }
 
   .modal-actions button {
@@ -1779,8 +1500,7 @@ textarea {
   }
 
   .auth-shell {
-    padding: calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
-      calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    padding: 18px 14px;
     align-items: start;
   }
 
@@ -1803,11 +1523,6 @@ textarea {
 
 @media (max-width: 360px) {
   .kpi-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .period-tab {
-    font-size: 0.74rem;
-    padding: 7px 3px;
+    grid-template-columns: 1fr;
   }
 }
