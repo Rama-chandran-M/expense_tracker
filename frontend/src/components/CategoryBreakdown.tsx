@@ -18,11 +18,9 @@ export function CategoryBreakdown({
   return (
     <section className="card breakdown-card">
       <div className="card-header">
-        <div>
-          <h2 className="card-title">By Category & Subcategory</h2>
-          <p className="card-subtitle">
-            Click a category or subcategory to filter
-          </p>
+        <div className="ledger-title-row">
+          <h2 className="card-title">Categories</h2>
+          <span className="count-badge">{items.length}</span>
         </div>
         {selectedCategoryId !== undefined && (
           <button
@@ -30,15 +28,13 @@ export function CategoryBreakdown({
             className="btn-link"
             onClick={() => onSelectCategory(undefined, undefined)}
           >
-            Clear filter
+            Clear
           </button>
         )}
       </div>
 
       {items.length === 0 ? (
-        <div className="empty-breakdown">
-          No category spending in this period.
-        </div>
+        <div className="empty-breakdown">No spending yet.</div>
       ) : (
         <div className="breakdown-list">
           {items.map((item) => {
@@ -74,8 +70,8 @@ export function CategoryBreakdown({
                       <span className="breakdown-count">({item.count})</span>
                     </span>
                     <span className="breakdown-amount">
-                      {formatCurrency(item.total)}{' '}
-                      <span className="breakdown-pct">
+                      {formatCurrency(item.total)}
+                      <span className="breakdown-pct-pill">
                         {item.percentage.toFixed(0)}%
                       </span>
                     </span>

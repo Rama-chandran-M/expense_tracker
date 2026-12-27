@@ -16,9 +16,9 @@ export function IncomeSourceBreakdown({
   return (
     <section className="card breakdown-card">
       <div className="card-header">
-        <div>
-          <h2 className="card-title">By Income Source</h2>
-          <p className="card-subtitle">Click a source to filter</p>
+        <div className="ledger-title-row">
+          <h2 className="card-title">Income Sources</h2>
+          <span className="count-badge is-income">{items.length}</span>
         </div>
         {selectedSourceId !== undefined && (
           <button
@@ -26,15 +26,13 @@ export function IncomeSourceBreakdown({
             className="btn-link"
             onClick={() => onSelectSource(undefined)}
           >
-            Clear filter
+            Clear
           </button>
         )}
       </div>
 
       {items.length === 0 ? (
-        <div className="empty-breakdown">
-          No income recorded in this period.
-        </div>
+        <div className="empty-breakdown">No income yet.</div>
       ) : (
         <div className="breakdown-list">
           {items.map((item) => {
@@ -42,7 +40,7 @@ export function IncomeSourceBreakdown({
             return (
               <div
                 key={String(item.sourceId)}
-                className={`breakdown-item ${isSelected ? 'is-selected' : ''}`}
+                className={`breakdown-item is-income ${isSelected ? 'is-selected' : ''}`}
               >
                 <button
                   type="button"
@@ -63,8 +61,8 @@ export function IncomeSourceBreakdown({
                       <span className="breakdown-count">({item.count})</span>
                     </span>
                     <span className="breakdown-amount">
-                      {formatCurrency(item.total)}{' '}
-                      <span className="breakdown-pct">
+                      {formatCurrency(item.total)}
+                      <span className="breakdown-pct-pill is-income">
                         {item.percentage.toFixed(0)}%
                       </span>
                     </span>

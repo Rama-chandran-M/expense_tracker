@@ -1,12 +1,12 @@
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 
 export class SignInDto {
-  @IsEmail()
-  @MaxLength(160)
-  email: string;
+  @IsString()
+  @IsNotEmpty({ message: 'Username is required' })
+  @MaxLength(40)
+  username: string;
 
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(128)
-  password: string;
+  @Matches(/^\d{4}$/, { message: 'PIN must be exactly 4 digits' })
+  pin: string;
 }

@@ -26,31 +26,19 @@ export function TimelineChart({
     );
 
   const kindLabel = variant === 'income' ? 'Earnings' : 'Spending';
-  const subtitle =
-    period === 'week'
-      ? `Daily ${kindLabel.toLowerCase()} across Monday–Sunday`
-      : period === 'month'
-        ? `Daily ${kindLabel.toLowerCase()} across the selected month`
-        : `Monthly ${kindLabel.toLowerCase()} across the selected year`;
 
   return (
     <section className="card chart-card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">
-            {period === 'week'
-              ? `Week-wise ${kindLabel}`
-              : period === 'month'
-                ? `Month-wise ${kindLabel}`
-                : `Year-wise ${kindLabel}`}
-          </h2>
-          <p className="card-subtitle">
-            {subtitle} ({label})
-          </p>
+          <h2 className="card-title">{kindLabel} Trend</h2>
+          <p className="card-subtitle">{label}</p>
         </div>
 
         {activePoint && activePoint.total > 0 && (
-          <div className="chart-highlight">
+          <div
+            className={`chart-highlight ${variant === 'income' ? 'is-income' : ''}`}
+          >
             <span className="chart-highlight-label">{activePoint.label}</span>
             <strong className="chart-highlight-value">
               {formatCurrency(activePoint.total)}
@@ -64,8 +52,7 @@ export function TimelineChart({
 
       {maxTotal === 0 ? (
         <div className="empty-chart">
-          No {variant === 'income' ? 'income' : 'expenses'} recorded in this{' '}
-          {period}. Add one to see your {period}-wise trend.
+          No {variant === 'income' ? 'income' : 'expenses'} in this {period}.
         </div>
       ) : (
         <div

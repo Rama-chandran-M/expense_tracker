@@ -5,7 +5,7 @@ export type IncomeFrequency = 'one-time' | 'weekly' | 'monthly' | 'yearly';
 export interface AuthUser {
   id: EntityId;
   name: string;
-  email: string;
+  username: string;
   createdAt: string;
 }
 
@@ -16,13 +16,13 @@ export interface AuthResponse {
 
 export interface SignUpPayload {
   name: string;
-  email: string;
-  password: string;
+  username: string;
+  pin: string;
 }
 
 export interface SignInPayload {
-  email: string;
-  password: string;
+  username: string;
+  pin: string;
 }
 
 export interface Subcategory {

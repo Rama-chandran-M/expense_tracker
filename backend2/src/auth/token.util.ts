@@ -10,29 +10,30 @@ const scrypt = promisify(scryptCallback);
 
 export interface JwtPayload {
   sub: string;
-  email: string;
+  username: string;
   name: string;
   iat: number;
   exp: number;
 }
 
-export async function hashPassword(password: string): Promise<string> {
+export async function hashPin(pin: string): Promise<string> {
   const salt = randomBytes(16).toString('hex');
-  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  const derived = (await scrypt(pin, salt, 64)) as Buffer;
   return `${salt}:${derived.toString('hex')}`;
 }
 
-export async function verifyPassword(
-  password: string,
+export async function verifyPin(
+  pin: string,
   storedHash: string,
 ): Promise<boolean> {
+  if (!storedHash || typeof storedHash !== 'string') return false;
   const parts = storedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, keyHex] = parts;
   if (!salt || !keyHex) return false;
 
   const expected = Buffer.from(keyHex, 'hex');
-  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  const derived = (await scrypt(pin, salt, 64)) as Buffer;
   if (expected.length !== derived.length) return false;
   return timingSafeEqual(expected, derived);
 }
@@ -53,7 +54,7 @@ function base64UrlDecode(input: string): string {
 }
 
 export function signJwt(
-  claims: { sub: string; email: string; name: string },
+  claims: { sub: string; username: string; name: string },
   secret: string,
   expiresInSeconds = 60 * 60 * 24 * 7,
 ): string {

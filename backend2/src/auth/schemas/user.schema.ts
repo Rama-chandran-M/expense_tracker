@@ -11,14 +11,15 @@ export class User {
   @Prop({
     required: true,
     unique: true,
+    sparse: true,
     lowercase: true,
     trim: true,
-    maxlength: 160,
+    maxlength: 40,
   })
-  email: string;
+  username: string;
 
   @Prop({ required: true, select: false })
-  passwordHash: string;
+  pinHash: string;
 
   createdAt: Date;
   updatedAt: Date;

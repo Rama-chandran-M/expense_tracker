@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -9,12 +10,12 @@ import { Model } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
 import { SignUpDto } from './dto/signup.dto';
 import { SignInDto } from './dto/signin.dto';
-import { hashPassword, signJwt, verifyPassword } from './token.util';
+import { hashPin, signJwt, verifyPin } from './token.util';
 
 export interface PublicUser {
   id: string;
   name: string;
-  email: string;
+  username: string;
   createdAt: Date;
 }
 
@@ -24,46 +25,52 @@ export interface AuthResponse {
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   constructor(
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
     private readonly config: ConfigService,
   ) {}
 
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.userModel.collection.dropIndex('email_1');
+    } catch {
+      // Ignore if legacy email unique index does not exist
+    }
+  }
+
   async signUp(dto: SignUpDto): Promise<AuthResponse> {
-    const email = dto.email.trim().toLowerCase();
-    const existing = await this.userModel.findOne({ email }).exec();
+    const username = dto.username.trim().toLowerCase();
+    const existing = await this.userModel.findOne({ username }).exec();
     if (existing) {
-      throw new ConflictException(
-        'An account with this email already exists',
-      );
+      throw new ConflictException('This username is already taken');
     }
 
-    const passwordHash = await hashPassword(dto.password);
+    const pinHash = await hashPin(dto.pin);
     const savedUser = await this.userModel.create({
       name: dto.name.trim(),
-      email,
-      passwordHash,
+      username,
+      pinHash,
     });
 
     return this.buildAuthResponse(savedUser);
   }
 
   async signIn(dto: SignInDto): Promise<AuthResponse> {
-    const email = dto.email.trim().toLowerCase();
+    const username = dto.username.trim().toLowerCase();
     const user = await this.userModel
-      .findOne({ email })
-      .select('+passwordHash')
+      .findOne({ username })
+      .select('+pinHash')
       .exec();
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+    if (!user || !user.pinHash) {
+      throw new UnauthorizedException('Invalid username or PIN');
     }
 
-    const valid = await verifyPassword(dto.password, user.passwordHash);
+    const valid = await verifyPin(dto.pin, user.pinHash);
     if (!valid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid username or PIN');
     }
 
     return this.buildAuthResponse(user);
@@ -87,7 +94,7 @@ export class AuthService {
       this.config.get<string>('JWT_EXPIRES_IN_SECONDS', '604800'),
     );
     const accessToken = signJwt(
-      { sub: id, email: user.email, name: user.name },
+      { sub: id, username: user.username, name: user.name },
       secret,
       expiresInSeconds,
     );
@@ -102,7 +109,7 @@ export class AuthService {
     return {
       id: String(user._id),
       name: user.name,
-      email: user.email,
+      username: user.username,
       createdAt: user.createdAt,
     };
   }

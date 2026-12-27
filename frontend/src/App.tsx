@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Award,
+  BarChart3,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -9,11 +11,12 @@ import {
   LogOut,
   Pencil,
   Plus,
+  Receipt,
+  Repeat,
   Search,
   Trash2,
   TrendingDown,
   TrendingUp,
-  User as UserIcon,
   Wallet,
   X,
 } from 'lucide-react';
@@ -57,9 +60,9 @@ import {
 } from './utils/date';
 
 const PERIOD_OPTIONS: Array<{ value: ExpensePeriod; label: string }> = [
-  { value: 'week', label: 'Week-wise' },
-  { value: 'month', label: 'Month-wise' },
-  { value: 'year', label: 'Year-wise' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
 ];
 
 const FREQUENCY_LABELS: Record<IncomeFrequency, string> = {
@@ -458,20 +461,18 @@ export default function App() {
       ? (summary?.range.label ?? anchorDate)
       : (incomeSummary?.range.label ?? anchorDate);
 
+  const userInitial = (user.name.trim()[0] || user.username[0] || 'U').toUpperCase();
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-icon">
+          <div className={`brand-icon ${activeSection === 'income' ? 'is-income' : ''}`}>
             <Wallet size={20} />
           </div>
           <div>
             <h1>ExpensePulse</h1>
-            <p>
-              {activeSection === 'expenses'
-                ? 'Track expenses by category, subcategory, week, month & year'
-                : 'Track income by source, frequency, week, month & year'}
-            </p>
+            <p className="brand-sub">@{user.username}</p>
           </div>
         </div>
 
@@ -484,9 +485,7 @@ export default function App() {
                 onClick={() => setCategoryModalOpen(true)}
               >
                 <FolderPlus size={16} />
-                <span>
-                  Categories<span className="desktop-only-text"> & Subcategories</span>
-                </span>
+                <span>Categories</span>
               </button>
               <button
                 type="button"
@@ -508,7 +507,7 @@ export default function App() {
                 onClick={() => setSourceModalOpen(true)}
               >
                 <FolderPlus size={16} />
-                Income Sources
+                Sources
               </button>
               <button
                 type="button"
@@ -524,19 +523,19 @@ export default function App() {
             </>
           )}
 
-          <div className="user-pill" title={user.email}>
-            <UserIcon size={14} />
+          <div className="user-pill" title={`@${user.username}`}>
+            <span className="user-avatar">{userInitial}</span>
             <span>{user.name}</span>
           </div>
 
           <button
             type="button"
-            className="btn-secondary"
+            className="icon-btn logout-btn"
             onClick={() => handleSignOut()}
             title="Sign out"
+            aria-label="Sign out"
           >
-            <LogOut size={16} />
-            Sign Out
+            <LogOut size={17} />
           </button>
         </div>
       </header>
@@ -655,23 +654,24 @@ export default function App() {
         {activeSection === 'expenses' ? (
           <>
             <section className="kpi-grid">
-              <div className="card kpi-card">
-                <span className="kpi-label">
-                  Total Spent ({summary?.range.label ?? period})
-                </span>
+              <div className="card kpi-card kpi-card-primary">
+                <div className="kpi-head">
+                  <span className="kpi-label">Total Spent</span>
+                  <span className="kpi-icon">
+                    <Wallet size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value">
                   {formatCurrency(currExpenseTotal)}
                 </strong>
                 <span className="kpi-meta">
                   {expenseDeltaPct === null ? (
-                    <span>
-                      Previous {period}: {formatCurrency(prevExpenseTotal)}
-                    </span>
+                    <span>Prev: {formatCurrency(prevExpenseTotal)}</span>
                   ) : (
                     <span
-                      className={
-                        expenseDeltaPct > 0 ? 'trend-up' : 'trend-down'
-                      }
+                      className={`kpi-trend-pill ${
+                        expenseDeltaPct > 0 ? 'is-up' : 'is-down'
+                      }`}
                     >
                       {expenseDeltaPct > 0 ? (
                         <TrendingUp size={13} />
@@ -686,34 +686,47 @@ export default function App() {
               </div>
 
               <div className="card kpi-card">
-                <span className="kpi-label">Transactions</span>
+                <div className="kpi-head">
+                  <span className="kpi-label">Transactions</span>
+                  <span className="kpi-icon is-indigo">
+                    <Receipt size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value">
                   {summary?.expenseCount ?? 0}
                 </strong>
                 <span className="kpi-meta">
-                  {selectedCategoryId
-                    ? 'Filtered by category'
-                    : 'Across all categories'}
+                  {selectedCategoryId ? 'Filtered view' : 'All categories'}
                 </span>
               </div>
 
               <div className="card kpi-card">
-                <span className="kpi-label">Average Expense</span>
+                <div className="kpi-head">
+                  <span className="kpi-label">Average</span>
+                  <span className="kpi-icon is-sky">
+                    <BarChart3 size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value">
                   {formatCurrency(summary?.averageExpense ?? 0)}
                 </strong>
-                <span className="kpi-meta">Per transaction in {period}</span>
+                <span className="kpi-meta">Per entry</span>
               </div>
 
               <div className="card kpi-card">
-                <span className="kpi-label">Top Category</span>
+                <div className="kpi-head">
+                  <span className="kpi-label">Top Category</span>
+                  <span className="kpi-icon is-amber">
+                    <Award size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value kpi-value-sm">
                   {topCategory ? topCategory.categoryName : '—'}
                 </strong>
                 <span className="kpi-meta">
                   {topCategory
-                    ? `${formatCurrency(topCategory.total)} (${topCategory.percentage.toFixed(0)}%)`
-                    : 'No expenses yet'}
+                    ? `${formatCurrency(topCategory.total)} · ${topCategory.percentage.toFixed(0)}%`
+                    : 'No entries'}
                 </span>
               </div>
             </section>
@@ -735,13 +748,9 @@ export default function App() {
 
             <section className="card ledger-card">
               <div className="ledger-header">
-                <div>
+                <div className="ledger-title-row">
                   <h2 className="card-title">Expenses</h2>
-                  <p className="card-subtitle">
-                    {showAllTimeExpenses
-                      ? `Showing all matching expenses (${expenses.length})`
-                      : `Showing expenses for ${summary?.range.label ?? period} (${expenses.length})`}
-                  </p>
+                  <span className="count-badge">{expenses.length}</span>
                 </div>
 
                 <div className="ledger-filters">
@@ -749,7 +758,7 @@ export default function App() {
                     <Search size={15} />
                     <input
                       type="search"
-                      placeholder="Search title, notes, sub..."
+                      placeholder="Search..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -829,7 +838,10 @@ export default function App() {
                 <div className="empty-ledger">Loading expenses...</div>
               ) : expenses.length === 0 ? (
                 <div className="empty-ledger">
-                  <p>No expenses found for this view.</p>
+                  <span className="empty-icon">
+                    <Receipt size={22} />
+                  </span>
+                  <p>No expenses yet</p>
                   <div className="topbar-actions">
                     {hasActiveExpenseFilters && (
                       <button
@@ -943,23 +955,24 @@ export default function App() {
         ) : (
           <>
             <section className="kpi-grid">
-              <div className="card kpi-card">
-                <span className="kpi-label">
-                  Total Income ({incomeSummary?.range.label ?? period})
-                </span>
-                <strong className="kpi-value is-positive">
+              <div className="card kpi-card kpi-card-primary is-income">
+                <div className="kpi-head">
+                  <span className="kpi-label">Total Income</span>
+                  <span className="kpi-icon">
+                    <Wallet size={17} />
+                  </span>
+                </div>
+                <strong className="kpi-value">
                   {formatCurrency(currIncomeTotal)}
                 </strong>
                 <span className="kpi-meta">
                   {incomeDeltaPct === null ? (
-                    <span>
-                      Previous {period}: {formatCurrency(prevIncomeTotal)}
-                    </span>
+                    <span>Prev: {formatCurrency(prevIncomeTotal)}</span>
                   ) : (
                     <span
-                      className={
-                        incomeDeltaPct >= 0 ? 'trend-down' : 'trend-up'
-                      }
+                      className={`kpi-trend-pill ${
+                        incomeDeltaPct >= 0 ? 'is-down' : 'is-up'
+                      }`}
                     >
                       {incomeDeltaPct >= 0 ? (
                         <TrendingUp size={13} />
@@ -974,7 +987,12 @@ export default function App() {
               </div>
 
               <div className="card kpi-card">
-                <span className="kpi-label">Recurring Income</span>
+                <div className="kpi-head">
+                  <span className="kpi-label">Recurring</span>
+                  <span className="kpi-icon is-emerald">
+                    <Repeat size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value">
                   {formatCurrency(incomeSummary?.recurringTotal ?? 0)}
                 </strong>
@@ -984,25 +1002,35 @@ export default function App() {
               </div>
 
               <div className="card kpi-card">
-                <span className="kpi-label">Average Entry</span>
+                <div className="kpi-head">
+                  <span className="kpi-label">Average</span>
+                  <span className="kpi-icon is-sky">
+                    <BarChart3 size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value">
                   {formatCurrency(incomeSummary?.averageIncome ?? 0)}
                 </strong>
                 <span className="kpi-meta">
-                  Across {incomeSummary?.incomeCount ?? 0} income{' '}
+                  {incomeSummary?.incomeCount ?? 0}{' '}
                   {incomeSummary?.incomeCount === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
 
               <div className="card kpi-card">
-                <span className="kpi-label">Top Income Source</span>
+                <div className="kpi-head">
+                  <span className="kpi-label">Top Source</span>
+                  <span className="kpi-icon is-amber">
+                    <Award size={17} />
+                  </span>
+                </div>
                 <strong className="kpi-value kpi-value-sm">
                   {topSource ? topSource.sourceName : '—'}
                 </strong>
                 <span className="kpi-meta">
                   {topSource
-                    ? `${formatCurrency(topSource.total)} (${topSource.percentage.toFixed(0)}%)`
-                    : 'No income yet'}
+                    ? `${formatCurrency(topSource.total)} · ${topSource.percentage.toFixed(0)}%`
+                    : 'No entries'}
                 </span>
               </div>
             </section>
@@ -1023,13 +1051,9 @@ export default function App() {
 
             <section className="card ledger-card">
               <div className="ledger-header">
-                <div>
-                  <h2 className="card-title">Income Ledger</h2>
-                  <p className="card-subtitle">
-                    {showAllTimeIncomes
-                      ? `Showing all matching income entries (${incomes.length})`
-                      : `Showing income for ${incomeSummary?.range.label ?? period} (${incomes.length})`}
-                  </p>
+                <div className="ledger-title-row">
+                  <h2 className="card-title">Income</h2>
+                  <span className="count-badge is-income">{incomes.length}</span>
                 </div>
 
                 <div className="ledger-filters">
@@ -1037,7 +1061,7 @@ export default function App() {
                     <Search size={15} />
                     <input
                       type="search"
-                      placeholder="Search title or notes..."
+                      placeholder="Search..."
                       value={incomeSearchTerm}
                       onChange={(e) => setIncomeSearchTerm(e.target.value)}
                     />
@@ -1104,10 +1128,13 @@ export default function App() {
               </div>
 
               {loading && incomes.length === 0 ? (
-                <div className="empty-ledger">Loading income entries...</div>
+                <div className="empty-ledger">Loading income...</div>
               ) : incomes.length === 0 ? (
                 <div className="empty-ledger">
-                  <p>No income entries found for this view.</p>
+                  <span className="empty-icon is-income">
+                    <ArrowDownLeft size={22} />
+                  </span>
+                  <p>No income entries yet</p>
                   <div className="topbar-actions">
                     {hasActiveIncomeFilters && (
                       <button

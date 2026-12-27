@@ -9,7 +9,7 @@ import { verifyJwt } from './token.util';
 
 export interface AuthenticatedUser {
   userId: string;
-  email: string;
+  username: string;
   name: string;
 }
 
@@ -43,7 +43,7 @@ export class JwtAuthGuard implements CanActivate {
       const payload = verifyJwt(token, secret);
       request.user = {
         userId: payload.sub,
-        email: payload.email,
+        username: payload.username,
         name: payload.name,
       };
       return true;
