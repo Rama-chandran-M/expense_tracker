@@ -10,6 +10,15 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    CapacitorPasskey: {
+      // Set origin to your hosted HTTPS frontend domain (and host
+      // /.well-known/assetlinks.json there) for native Android Passkeys:
+      // origin: 'https://your-frontend-domain.com',
+      // domains: ['your-frontend-domain.com'],
+      autoShim: true,
+    },
+  },
 };
 
 export default config;

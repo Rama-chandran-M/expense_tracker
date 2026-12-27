@@ -77,6 +77,14 @@ export class AuthService {
     return this.toPublicUser(user);
   }
 
+  async issueAuthResponse(userId: string): Promise<AuthResponse> {
+    const user = await this.userModel.findById(userId).exec();
+    if (!user) {
+      throw new UnauthorizedException('User account no longer exists');
+    }
+    return this.buildAuthResponse(user);
+  }
+
   private buildAuthResponse(user: UserDocument): AuthResponse {
     const id = String(user._id);
     const secret = this.config.get<string>(
