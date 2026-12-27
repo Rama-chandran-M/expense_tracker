@@ -9,7 +9,10 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
-  const corsOrigin = config.get<string>('CORS_ORIGIN', 'http://localhost:5173');
+  const corsOrigin = config.get<string>(
+    'CORS_ORIGIN',
+    'http://localhost:5173,https://localhost,capacitor://localhost',
+  );
   app.enableCors({
     origin: corsOrigin.split(',').map((origin) => origin.trim()),
   });

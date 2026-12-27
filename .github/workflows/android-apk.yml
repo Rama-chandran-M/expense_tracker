@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Backend API URL (e.g. https://your-api.onrender.com/api). Leave blank to use VITE_API_URL repo variable/secret.'
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+      - first_branch
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
+
+      - name: Resolve VITE_API_URL
+        id: api_url
+        env:
+          INPUT_API_URL: ${{ github.event.inputs.api_url }}
+          VAR_API_URL: ${{ vars.VITE_API_URL }}
+          SECRET_API_URL: ${{ secrets.VITE_API_URL }}
+        run: |
+          API_URL="${INPUT_API_URL:-${VAR_API_URL:-$SECRET_API_URL}}"
+          if [ -z "$API_URL" ]; then
+            echo "::error::VITE_API_URL is not set. Add it under Settings -> Secrets and variables -> Actions -> Variables (name: VITE_API_URL), or pass it when running this workflow manually."
+            exit 1
+          fi
+          echo "url=$API_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build web app
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ steps.api_url.outputs.url }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: Build Android debug APK
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: expensepulse-android-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
