@@ -35,6 +35,7 @@ import type {
   IncomeSummary,
 } from './types/expense';
 import { getTodayIso } from './utils/date';
+import { applyTheme, getInitialTheme, type ThemeMode } from './utils/theme';
 
 type FilterPeriod = 'all' | ExpensePeriod;
 
@@ -43,7 +44,16 @@ export default function App() {
   const [authChecking, setAuthChecking] = useState(true);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [activePage, setActivePage] = useState<AppPage>('home');
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   // Shared metadata
   const [categories, setCategories] = useState<Category[]>([]);
@@ -434,6 +444,8 @@ export default function App() {
     return (
       <AuthScreen
         initialMessage={authNotice}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onAuthenticated={(loggedInUser) => {
           setAuthNotice(null);
           setUser(loggedInUser);
@@ -446,6 +458,8 @@ export default function App() {
     <AppShell
       user={user}
       activePage={activePage}
+      theme={theme}
+      onToggleTheme={toggleTheme}
       onNavigate={(page) => {
         setError(null);
         setActivePage(page);

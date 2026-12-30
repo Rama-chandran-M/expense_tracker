@@ -147,7 +147,7 @@ export function TimelineChart({
                     y1={y}
                     x2={CHART_W - PAD_RIGHT}
                     y2={y}
-                    stroke={lvl === 0 ? '#cbd5e1' : '#e2e8f0'}
+                    stroke={lvl === 0 ? 'var(--border-strong)' : 'var(--border)'}
                     strokeDasharray={lvl === 0 ? undefined : '4 4'}
                     strokeWidth={1}
                   />
@@ -207,7 +207,7 @@ export function TimelineChart({
                       cx={pt.x}
                       cy={pt.y}
                       r={isSelected ? 5.5 : 3}
-                      fill={isSelected ? strokeColor : '#ffffff'}
+                      fill={isSelected ? strokeColor : 'var(--surface)'}
                       stroke={strokeColor}
                       strokeWidth={isSelected ? 2.5 : 2}
                     />

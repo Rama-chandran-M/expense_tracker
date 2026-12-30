@@ -1,17 +1,23 @@
 import { useState, type FormEvent } from 'react';
-import { AtSign, Eye, EyeOff, Lock, User, Wallet } from 'lucide-react';
+import { AtSign, Eye, EyeOff, Lock, Moon, Sun, User, Wallet } from 'lucide-react';
 import { api, setAuthToken } from '../api/client';
 import type { AuthUser } from '../types/expense';
+import type { ThemeMode } from '../utils/theme';
 
 interface AuthScreenProps {
   initialMessage?: string | null;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onAuthenticated: (user: AuthUser) => void;
 }
 
 export function AuthScreen({
   initialMessage,
+  theme,
+  onToggleTheme,
   onAuthenticated,
 }: AuthScreenProps) {
+  const isDark = theme === 'dark';
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -89,6 +95,16 @@ export function AuthScreen({
 
   return (
     <div className="auth-shell">
+      <button
+        type="button"
+        className="icon-btn theme-icon-btn auth-theme-toggle"
+        onClick={onToggleTheme}
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      >
+        {isDark ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+
       <div className="auth-container">
         <div className="auth-brand">
           <div className="brand-icon auth-brand-icon">

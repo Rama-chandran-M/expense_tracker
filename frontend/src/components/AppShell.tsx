@@ -4,14 +4,19 @@ import {
   BarChart3,
   Home,
   LogOut,
+  Moon,
   Receipt,
+  Sun,
   Wallet,
 } from 'lucide-react';
 import type { AppPage, AuthUser } from '../types/expense';
+import type { ThemeMode } from '../utils/theme';
 
 interface AppShellProps {
   user: AuthUser;
   activePage: AppPage;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onNavigate: (page: AppPage) => void;
   onSignOut: () => void;
   children: ReactNode;
@@ -37,10 +42,13 @@ const NAV_ITEMS: Array<{
 export function AppShell({
   user,
   activePage,
+  theme,
+  onToggleTheme,
   onNavigate,
   onSignOut,
   children,
 }: AppShellProps) {
+  const isDark = theme === 'dark';
   const userInitial = (
     user.name.trim()[0] ||
     user.username[0] ||
@@ -94,6 +102,15 @@ export function AppShell({
           </div>
           <button
             type="button"
+            className="sidebar-theme-btn"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+          </button>
+          <button
+            type="button"
             className="sidebar-signout"
             onClick={onSignOut}
             title="Sign out"
@@ -117,6 +134,15 @@ export function AppShell({
         </div>
 
         <div className="mobile-topbar-actions">
+          <button
+            type="button"
+            className="icon-btn theme-icon-btn"
+            onClick={onToggleTheme}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
           <div className="user-pill mobile-user-pill" title={`@${user.username}`}>
             <span className="user-avatar">{userInitial}</span>
             <span>{user.name}</span>

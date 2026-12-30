@@ -61,7 +61,7 @@ export function DonutChart({
                 cy={CENTER}
                 r={RADIUS}
                 fill="none"
-                stroke="#f1f5f9"
+                stroke="var(--chart-track)"
                 strokeWidth={STROKE}
               />
               {slices.map((slice) => {
