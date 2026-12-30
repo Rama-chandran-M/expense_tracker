@@ -9,7 +9,7 @@ on:
         type: string
   push:
     branches:
-      - main
+      - master
       - first_branch
     paths:
       - 'frontend/**'
