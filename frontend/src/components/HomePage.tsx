@@ -56,12 +56,8 @@ export function HomePage({
 
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState<EntityId | ''>(
-    categories[0]?.id ?? '',
-  );
-  const [subcategoryId, setSubcategoryId] = useState<EntityId | ''>(
-    categories[0]?.subcategories?.[0]?.id ?? '',
-  );
+  const [categoryId, setCategoryId] = useState<EntityId | ''>('');
+  const [subcategoryId, setSubcategoryId] = useState<EntityId | ''>('');
   const [notes, setNotes] = useState('');
 
   const [showInlineCat, setShowInlineCat] = useState(false);
@@ -77,13 +73,6 @@ export function HomePage({
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  useEffect(() => {
-    if (categoryId === '' && categories.length > 0) {
-      setCategoryId(categories[0].id);
-      setSubcategoryId(categories[0].subcategories?.[0]?.id ?? '');
-    }
-  }, [categories, categoryId]);
-
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const availableSubcategories = selectedCategory?.subcategories ?? [];
 
@@ -93,14 +82,13 @@ export function HomePage({
       subcategoryId !== '' &&
       !selectedCategory.subcategories.some((s) => s.id === subcategoryId)
     ) {
-      setSubcategoryId(selectedCategory.subcategories[0]?.id ?? '');
+      setSubcategoryId('');
     }
   }, [selectedCategory, subcategoryId]);
 
   function handleCategoryChange(nextCategoryId: EntityId) {
     setCategoryId(nextCategoryId);
-    const nextCat = categories.find((c) => c.id === nextCategoryId);
-    setSubcategoryId(nextCat?.subcategories?.[0]?.id ?? '');
+    setSubcategoryId('');
     setShowInlineSub(false);
   }
 
@@ -182,7 +170,11 @@ export function HomePage({
       });
       setTitle('');
       setAmount('');
+      setCategoryId('');
+      setSubcategoryId('');
       setNotes('');
+      setShowInlineCat(false);
+      setShowInlineSub(false);
       setSavedNotice(true);
       window.setTimeout(() => setSavedNotice(false), 2200);
     } catch (err) {
@@ -196,11 +188,8 @@ export function HomePage({
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h2 className="page-title">Today</h2>
-          <p className="page-subtitle">{todayLabel}</p>
-        </div>
+      <div className="page-toolbar">
+        <p className="page-subtitle">{todayLabel}</p>
 
         <div className="today-total-pill">
           <span className="today-total-icon">
@@ -280,13 +269,17 @@ export function HomePage({
                     const matched = categories.find(
                       (c) => String(c.id) === e.target.value,
                     );
-                    if (matched) handleCategoryChange(matched.id);
+                    if (matched) {
+                      handleCategoryChange(matched.id);
+                    } else {
+                      setCategoryId('');
+                      setSubcategoryId('');
+                      setShowInlineSub(false);
+                    }
                   }}
                   required
                 >
-                  <option value="" disabled>
-                    Select category
-                  </option>
+                  <option value="">Select category</option>
                   {categories.map((cat) => (
                     <option key={String(cat.id)} value={String(cat.id)}>
                       {cat.name}
@@ -321,9 +314,11 @@ export function HomePage({
                   disabled={!categoryId}
                 >
                   <option value="">
-                    {availableSubcategories.length > 0
-                      ? 'General'
-                      : 'None'}
+                    {!categoryId
+                      ? 'Select category first'
+                      : availableSubcategories.length > 0
+                        ? 'Select subcategory'
+                        : 'None / General'}
                   </option>
                   {availableSubcategories.map((sub) => (
                     <option key={String(sub.id)} value={String(sub.id)}>

@@ -108,14 +108,7 @@ export function ExpensesPage({
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h2 className="page-title">Expenses</h2>
-          <p className="page-subtitle">
-            {filterPeriod === 'all' ? 'All recorded expenses' : rangeLabel}
-          </p>
-        </div>
-
+      <div className="page-toolbar page-toolbar-end">
         <div className="page-header-actions">
           <button
             type="button"

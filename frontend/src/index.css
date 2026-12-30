@@ -1998,9 +1998,57 @@ textarea:focus-visible {
   }
 }
 
+@media (max-width: 420px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kpi-card {
+    padding: 11px 11px;
+    gap: 6px;
+  }
+
+  .kpi-head {
+    gap: 6px;
+  }
+
+  .kpi-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kpi-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .kpi-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .kpi-value {
+    font-size: 1.05rem;
+    line-height: 1.15;
+  }
+
+  .kpi-value-sm {
+    font-size: 0.98rem;
+  }
+
+  .kpi-meta {
+    font-size: 0.7rem;
+  }
+}
+
 @media (max-width: 360px) {
   .kpi-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .period-tab {
@@ -2859,4 +2907,22 @@ textarea:focus-visible {
 
 .line-hit-area {
   cursor: pointer;
+}
+
+/* Compact Page Toolbars (without page headings) */
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-toolbar-end {
+  justify-content: flex-end;
+}
+
+.visuals-controls-full {
+  width: 100%;
+  justify-content: space-between;
 }

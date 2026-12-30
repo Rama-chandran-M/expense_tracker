@@ -118,14 +118,7 @@ export function IncomePage({
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h2 className="page-title">Income</h2>
-          <p className="page-subtitle">
-            {filterPeriod === 'all' ? 'All recorded income' : rangeLabel}
-          </p>
-        </div>
-
+      <div className="page-toolbar page-toolbar-end">
         <div className="page-header-actions">
           <button
             type="button"

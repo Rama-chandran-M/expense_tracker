@@ -1,23 +1,11 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  PiggyBank,
-  Scale,
-} from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import type {
   EntityId,
   ExpensePeriod,
   ExpenseSummary,
   IncomeSummary,
 } from '../types/expense';
-import {
-  formatCurrency,
-  getTodayIso,
-  shiftPeriodDate,
-} from '../utils/date';
+import { shiftPeriodDate } from '../utils/date';
 import { CategoryBreakdown } from './CategoryBreakdown';
 import { DonutChart } from './DonutChart';
 import { IncomeSourceBreakdown } from './IncomeSourceBreakdown';
@@ -53,11 +41,6 @@ export function VisualisationPage({
   onInspectCategory,
   onInspectSource,
 }: VisualisationPageProps) {
-  const totalIncome = incomeSummary?.totalAmount ?? 0;
-  const totalExpense = expenseSummary?.totalAmount ?? 0;
-  const netBalance = totalIncome - totalExpense;
-  const savingsRate =
-    totalIncome > 0 ? (netBalance / totalIncome) * 100 : null;
   const rangeLabel =
     expenseSummary?.range.label ?? incomeSummary?.range.label ?? anchorDate;
 
@@ -79,13 +62,8 @@ export function VisualisationPage({
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h2 className="page-title">Visualisation</h2>
-          <p className="page-subtitle">{rangeLabel}</p>
-        </div>
-
-        <div className="visuals-controls">
+      <div className="page-toolbar">
+        <div className="visuals-controls visuals-controls-full">
           <div className="period-tabs" role="tablist" aria-label="Chart period">
             {PERIOD_OPTIONS.map((opt) => (
               <button
@@ -126,81 +104,9 @@ export function VisualisationPage({
             >
               <ChevronRight size={18} />
             </button>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => onChangeAnchorDate(getTodayIso())}
-            >
-              Today
-            </button>
           </div>
         </div>
       </div>
-
-      <section className="kpi-grid">
-        <div className="card kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Total Income</span>
-            <span className="kpi-icon is-emerald">
-              <ArrowDownLeft size={17} />
-            </span>
-          </div>
-          <strong className="kpi-value is-positive">
-            {formatCurrency(totalIncome)}
-          </strong>
-          <span className="kpi-meta">
-            {incomeSummary?.incomeCount ?? 0} entries
-          </span>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Total Expenses</span>
-            <span className="kpi-icon is-indigo">
-              <ArrowUpRight size={17} />
-            </span>
-          </div>
-          <strong className="kpi-value">{formatCurrency(totalExpense)}</strong>
-          <span className="kpi-meta">
-            {expenseSummary?.expenseCount ?? 0} entries
-          </span>
-        </div>
-
-        <div
-          className={`card kpi-card kpi-card-primary ${
-            netBalance >= 0 ? 'is-income' : 'is-deficit'
-          }`}
-        >
-          <div className="kpi-head">
-            <span className="kpi-label">Net Cash Flow</span>
-            <span className="kpi-icon">
-              <Scale size={17} />
-            </span>
-          </div>
-          <strong className="kpi-value">
-            {netBalance >= 0 ? '+' : ''}
-            {formatCurrency(netBalance)}
-          </strong>
-          <span className="kpi-meta">
-            {netBalance >= 0 ? 'Surplus' : 'Deficit'} in {period}
-          </span>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Savings Rate</span>
-            <span className="kpi-icon is-amber">
-              <PiggyBank size={17} />
-            </span>
-          </div>
-          <strong className="kpi-value">
-            {savingsRate === null ? '—' : `${savingsRate.toFixed(1)}%`}
-          </strong>
-          <span className="kpi-meta">
-            {savingsRate === null ? 'Add income to compute' : 'Of total income'}
-          </span>
-        </div>
-      </section>
 
       {loading && !expenseSummary && !incomeSummary ? (
         <div className="card empty-ledger">Loading visualisations...</div>
