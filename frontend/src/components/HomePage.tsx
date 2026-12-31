@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  Calendar,
   Check,
   Pencil,
   Plus,
@@ -16,10 +17,12 @@ import type {
   Expense,
   Subcategory,
 } from '../types/expense';
-import { formatCurrency, getTodayIso } from '../utils/date';
+import { formatCurrency, formatDisplayDate, getTodayIso } from '../utils/date';
 import { CATEGORY_COLORS, CategoryIcon } from './CategoryIcon';
 
 interface HomePageProps {
+  selectedDate: string;
+  onChangeDate: (date: string) => void;
   todayExpenses: Expense[];
   categories: Category[];
   loading: boolean;
@@ -37,6 +40,8 @@ interface HomePageProps {
 }
 
 export function HomePage({
+  selectedDate,
+  onChangeDate,
   todayExpenses,
   categories,
   loading,
@@ -47,12 +52,14 @@ export function HomePage({
   onQuickCreateSubcategory,
 }: HomePageProps) {
   const today = getTodayIso();
-  const todayLabel = new Intl.DateTimeFormat(undefined, {
+  const isToday = selectedDate === today;
+  const [y, m, d] = selectedDate.split('-').map(Number);
+  const selectedDateLabel = new Intl.DateTimeFormat(undefined, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(new Date());
+  }).format(new Date(y, m - 1, d));
 
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -163,7 +170,7 @@ export function HomePage({
       await onSaveExpense({
         title: title.trim(),
         amount: Math.round(numericAmount * 100) / 100,
-        expenseDate: today,
+        expenseDate: selectedDate,
         categoryId,
         subcategoryId: subcategoryId === '' ? undefined : subcategoryId,
         notes: notes.trim() || undefined,
@@ -175,6 +182,7 @@ export function HomePage({
       setNotes('');
       setShowInlineCat(false);
       setShowInlineSub(false);
+      onChangeDate(today);
       setSavedNotice(true);
       window.setTimeout(() => setSavedNotice(false), 2200);
     } catch (err) {
@@ -189,14 +197,16 @@ export function HomePage({
   return (
     <div className="page-stack">
       <div className="page-toolbar">
-        <p className="page-subtitle">{todayLabel}</p>
+        <p className="page-subtitle">{selectedDateLabel}</p>
 
         <div className="today-total-pill">
           <span className="today-total-icon">
             <Wallet size={17} />
           </span>
           <div>
-            <span>Spent Today</span>
+            <span>
+              {isToday ? 'Spent Today' : `Spent · ${formatDisplayDate(selectedDate)}`}
+            </span>
             <strong>{formatCurrency(todayTotal)}</strong>
           </div>
         </div>
@@ -205,17 +215,48 @@ export function HomePage({
       <div className="home-grid">
         {/* Quick Add Expense Form */}
         <section className="card home-add-card">
-          <div className="card-header">
+          <div className="card-header home-add-header">
             <div>
               <h3 className="card-title">Add Expense</h3>
-              <p className="card-subtitle">Saved to today ({today})</p>
+              <p className="card-subtitle home-date-subtitle">
+                <span>
+                  {isToday ? `Today (${selectedDate})` : selectedDate}
+                </span>
+                {!isToday && (
+                  <button
+                    type="button"
+                    className="btn-link"
+                    onClick={() => onChangeDate(today)}
+                  >
+                    Today
+                  </button>
+                )}
+              </p>
             </div>
-            {savedNotice && (
-              <span className="saved-pill">
-                <Check size={13} />
-                Added
-              </span>
-            )}
+
+            <div className="home-add-header-actions">
+              {savedNotice && (
+                <span className="saved-pill">
+                  <Check size={13} />
+                  Added
+                </span>
+              )}
+              <label
+                className={`icon-btn home-date-btn ${!isToday ? 'is-custom' : ''}`}
+                title="Change expense date"
+              >
+                <Calendar size={18} />
+                <input
+                  type="date"
+                  className="home-date-native-input"
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (e.target.value) onChangeDate(e.target.value);
+                  }}
+                  aria-label="Select expense date"
+                />
+              </label>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="modal-form">
@@ -407,19 +448,27 @@ export function HomePage({
         <section className="card home-list-card">
           <div className="card-header">
             <div className="ledger-title-row">
-              <h3 className="card-title">Today&apos;s Expenses</h3>
+              <h3 className="card-title">
+                {isToday
+                  ? "Today's Expenses"
+                  : `Expenses · ${formatDisplayDate(selectedDate)}`}
+              </h3>
               <span className="count-badge">{todayExpenses.length}</span>
             </div>
           </div>
 
           {loading && todayExpenses.length === 0 ? (
-            <div className="empty-ledger">Loading today&apos;s expenses...</div>
+            <div className="empty-ledger">Loading expenses...</div>
           ) : todayExpenses.length === 0 ? (
             <div className="empty-ledger">
               <span className="empty-icon">
                 <Receipt size={22} />
               </span>
-              <p>No expenses logged today</p>
+              <p>
+                {isToday
+                  ? 'No expenses logged today'
+                  : `No expenses on ${formatDisplayDate(selectedDate)}`}
+              </p>
             </div>
           ) : (
             <ul className="today-expense-list">

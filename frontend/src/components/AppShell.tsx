@@ -143,9 +143,9 @@ export function AppShell({
           >
             {isDark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <div className="user-pill mobile-user-pill" title={`@${user.username}`}>
+          <div className="user-pill mobile-user-pill" title={`${user.name} (@${user.username})`}>
             <span className="user-avatar">{userInitial}</span>
-            <span>{user.name}</span>
+            <span className="mobile-user-name">{user.name}</span>
           </div>
           <button
             type="button"

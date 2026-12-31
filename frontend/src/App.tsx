@@ -59,7 +59,8 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [incomeSources, setIncomeSources] = useState<IncomeSource[]>([]);
 
-  // Home (today only)
+  // Home (selected date, defaults to today)
+  const [homeDate, setHomeDate] = useState<string>(getTodayIso);
   const [todayExpenses, setTodayExpenses] = useState<Expense[]>([]);
 
   // Expenses page (defaults to All so all expenses are visible immediately)
@@ -115,6 +116,7 @@ export default function App() {
     setAuthToken(null);
     setUser(null);
     setActivePage('home');
+    setHomeDate(getTodayIso());
     setCategories([]);
     setIncomeSources([]);
     setTodayExpenses([]);
@@ -169,16 +171,15 @@ export default function App() {
 
   const loadHomeData = useCallback(async () => {
     if (!user) return;
-    const today = getTodayIso();
     setLoading(true);
     setError(null);
     try {
       const [cats, weekExps] = await Promise.all([
         api.getCategories(),
-        api.getExpenses({ period: 'week', date: today }),
+        api.getExpenses({ period: 'week', date: homeDate }),
       ]);
       setCategories(cats);
-      setTodayExpenses(weekExps.filter((e) => e.expenseDate === today));
+      setTodayExpenses(weekExps.filter((e) => e.expenseDate === homeDate));
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut(err.message);
@@ -188,7 +189,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [user, handleSignOut]);
+  }, [user, homeDate, handleSignOut]);
 
   const loadExpensesData = useCallback(async () => {
     if (!user) return;
@@ -481,6 +482,8 @@ export default function App() {
 
       {activePage === 'home' && (
         <HomePage
+          selectedDate={homeDate}
+          onChangeDate={setHomeDate}
           todayExpenses={todayExpenses}
           categories={categories}
           loading={loading}
