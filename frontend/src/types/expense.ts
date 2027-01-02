@@ -1,4 +1,5 @@
 export type ExpensePeriod = 'week' | 'month' | 'year';
+export type FilterPeriod = 'all' | 'day' | ExpensePeriod;
 export type AppPage = 'home' | 'expenses' | 'income' | 'visuals';
 export type EntityId = string | number;
 export type IncomeFrequency = 'one-time' | 'weekly' | 'monthly' | 'yearly';

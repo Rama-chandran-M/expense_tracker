@@ -1,11 +1,12 @@
 import { useId, useState } from 'react';
-import type { ExpensePeriod, TimelinePoint } from '../types/expense';
+import type { FilterPeriod, TimelinePoint } from '../types/expense';
 import { formatCurrency } from '../utils/date';
 
 interface TimelineChartProps {
   timeline: TimelinePoint[];
-  period: ExpensePeriod;
+  period: FilterPeriod;
   label: string;
+  activeKey?: string;
   variant?: 'expense' | 'income';
 }
 
@@ -43,6 +44,7 @@ export function TimelineChart({
   timeline,
   period,
   label,
+  activeKey,
   variant = 'expense',
 }: TimelineChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -63,8 +65,15 @@ export function TimelineChart({
     (best, curr, idx, arr) => (curr.total > (arr[best]?.total ?? -1) ? idx : best),
     0,
   );
+  const keyMatchIdx = activeKey
+    ? timeline.findIndex((t) => t.key === activeKey)
+    : -1;
   const activeIdx =
-    hoveredIdx !== null && timeline[hoveredIdx] ? hoveredIdx : peakIdx;
+    hoveredIdx !== null && timeline[hoveredIdx]
+      ? hoveredIdx
+      : keyMatchIdx >= 0
+        ? keyMatchIdx
+        : peakIdx;
   const activePoint = timeline[activeIdx] ?? null;
 
   const points = timeline.map((point, idx) => {
@@ -88,9 +97,7 @@ export function TimelineChart({
 
   const gridLevels = [0, 0.5, 1];
   const labelStep =
-    period === 'month' && timeline.length > 14
-      ? Math.ceil(timeline.length / 7)
-      : 1;
+    timeline.length > 7 ? Math.ceil(timeline.length / 6) : 1;
 
   const kindLabel = variant === 'income' ? 'Earnings' : 'Spending';
 
@@ -119,7 +126,8 @@ export function TimelineChart({
 
       {maxTotal === 0 || timeline.length === 0 ? (
         <div className="empty-chart">
-          No {variant === 'income' ? 'income' : 'expenses'} in this {period}.
+          No {variant === 'income' ? 'income' : 'expenses'} in{' '}
+          {period === 'all' ? 'this view' : `this ${period}`}.
         </div>
       ) : (
         <div className="line-chart-wrap">

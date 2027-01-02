@@ -1788,27 +1788,33 @@ textarea:focus-visible {
   .date-navigator {
     width: 100%;
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
     gap: 6px;
+    align-items: center;
   }
 
   .date-navigator .icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-color: var(--border);
   }
 
   .period-label-pill {
     min-width: 0;
     width: 100%;
-    min-height: 40px;
-    font-size: 0.84rem;
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
   }
 
-  .date-navigator .btn-sm {
-    grid-column: 1 / span 1;
+  .date-navigator .btn-sm,
+  .date-navigator .date-today-btn {
+    grid-column: 1 / -1;
     grid-row: 2;
-    min-height: 38px;
+    justify-self: center;
+    min-height: 30px;
+    padding: 4px 16px;
+    width: auto;
   }
 
   .date-jump-input {
@@ -2838,10 +2844,6 @@ textarea:focus-visible {
   .visuals-controls .period-tabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-
-  .visuals-controls .period-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 /* Subcategory Chart */
@@ -3303,4 +3305,66 @@ html[data-theme='dark'],
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+/* Visualisation From-Date Filter */
+.visuals-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.visuals-filter-bar .period-tabs {
+  flex: 1;
+}
+
+.visuals-from-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.visuals-from-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.visuals-from-btn.is-custom {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.from-range-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .from-range-pill {
+  color: #a5b4fc;
+}
+
+@media (min-width: 901px) {
+  .visuals-filter-bar {
+    width: auto;
+  }
+
+  .visuals-filter-bar .period-tabs {
+    flex: initial;
+  }
 }

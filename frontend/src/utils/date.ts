@@ -41,6 +41,20 @@ export function shiftPeriodDate(
   return formatUtcDate(dt);
 }
 
+export function shiftFilterDate(
+  dateStr: string,
+  period: 'day' | ExpensePeriod,
+  direction: -1 | 1,
+): string {
+  if (period === 'day') {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCDate(dt.getUTCDate() + direction);
+    return formatUtcDate(dt);
+  }
+  return shiftPeriodDate(dateStr, period, direction);
+}
+
 function formatUtcDate(dt: Date): string {
   const y = dt.getUTCFullYear();
   const m = String(dt.getUTCMonth() + 1).padStart(2, '0');

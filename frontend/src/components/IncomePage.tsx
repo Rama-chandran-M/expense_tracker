@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import type {
   EntityId,
-  ExpensePeriod,
+  FilterPeriod,
   Income,
   IncomeFrequency,
   IncomeSource,
@@ -25,14 +25,15 @@ import {
   formatCurrency,
   formatDisplayDate,
   getTodayIso,
-  shiftPeriodDate,
+  shiftFilterDate,
 } from '../utils/date';
 import { CategoryIcon } from './CategoryIcon';
 
-type FilterPeriod = 'all' | ExpensePeriod;
-
-const PERIOD_OPTIONS: Array<{ value: FilterPeriod; label: string }> = [
-  { value: 'all', label: 'All' },
+const PERIOD_OPTIONS: Array<{
+  value: Exclude<FilterPeriod, 'all'>;
+  label: string;
+}> = [
+  { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
   { value: 'year', label: 'Year' },
@@ -205,19 +206,30 @@ export function IncomePage({
 
       <section className="card ledger-card">
         <div className="controls-inline">
-          <div className="period-tabs" role="tablist" aria-label="Filter period">
-            {PERIOD_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                role="tab"
-                aria-selected={filterPeriod === opt.value}
-                className={`period-tab ${filterPeriod === opt.value ? 'is-active' : ''}`}
-                onClick={() => onChangeFilterPeriod(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="period-tabs" role="group" aria-label="Filter period">
+            {PERIOD_OPTIONS.map((opt) => {
+              const isActive = filterPeriod === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`period-tab ${isActive ? 'is-active' : ''}`}
+                  onClick={() => {
+                    if (isActive) {
+                      onChangeFilterPeriod('all');
+                    } else {
+                      if (opt.value === 'day') {
+                        onChangeAnchorDate(getTodayIso());
+                      }
+                      onChangeFilterPeriod(opt.value);
+                    }
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
 
           {filterPeriod !== 'all' && (
@@ -227,7 +239,7 @@ export function IncomePage({
                 className="icon-btn"
                 onClick={() =>
                   onChangeAnchorDate(
-                    shiftPeriodDate(anchorDate, filterPeriod, -1),
+                    shiftFilterDate(anchorDate, filterPeriod, -1),
                   )
                 }
                 title={`Previous ${filterPeriod}`}
@@ -243,27 +255,31 @@ export function IncomePage({
                 className="icon-btn"
                 onClick={() =>
                   onChangeAnchorDate(
-                    shiftPeriodDate(anchorDate, filterPeriod, 1),
+                    shiftFilterDate(anchorDate, filterPeriod, 1),
                   )
                 }
                 title={`Next ${filterPeriod}`}
               >
                 <ChevronRight size={18} />
               </button>
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => onChangeAnchorDate(getTodayIso())}
-              >
-                Today
-              </button>
+              {anchorDate !== getTodayIso() && (
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm date-today-btn"
+                  onClick={() => onChangeAnchorDate(getTodayIso())}
+                >
+                  Today
+                </button>
+              )}
             </div>
           )}
         </div>
 
         <div className="ledger-header">
           <div className="ledger-title-row">
-            <h3 className="card-title">All Income</h3>
+            <h3 className="card-title">
+              {filterPeriod === 'all' ? 'All Income' : 'Income'}
+            </h3>
             <span className="count-badge is-income">{incomes.length}</span>
           </div>
 

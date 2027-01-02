@@ -27,17 +27,15 @@ import type {
   CreateSubcategoryPayload,
   EntityId,
   Expense,
-  ExpensePeriod,
   ExpenseSummary,
+  FilterPeriod,
   Income,
   IncomeFrequency,
   IncomeSource,
-  IncomeSummary,
 } from './types/expense';
-import { getTodayIso } from './utils/date';
+import { formatDisplayDate, getTodayIso } from './utils/date';
+import { buildExpenseSummary, buildSeriesTimeline } from './utils/summary';
 import { applyTheme, getInitialTheme, type ThemeMode } from './utils/theme';
-
-type FilterPeriod = 'all' | ExpensePeriod;
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -92,14 +90,13 @@ export default function App() {
   const [incomeSearch, setIncomeSearch] = useState('');
   const [incomes, setIncomes] = useState<Income[]>([]);
 
-  // Visualisation page
-  const [visualsPeriod, setVisualsPeriod] = useState<ExpensePeriod>('month');
+  // Visualisation page (defaults to All with none selected)
+  const [visualsPeriod, setVisualsPeriod] = useState<FilterPeriod>('all');
   const [visualsAnchorDate, setVisualsAnchorDate] =
     useState<string>(getTodayIso);
+  const [visualsFromDate, setVisualsFromDate] = useState<string>('');
   const [visualExpenseSummary, setVisualExpenseSummary] =
     useState<ExpenseSummary | null>(null);
-  const [visualIncomeSummary, setVisualIncomeSummary] =
-    useState<IncomeSummary | null>(null);
 
   // Modals
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
@@ -123,12 +120,13 @@ export default function App() {
     setExpenses([]);
     setIncomes([]);
     setVisualExpenseSummary(null);
-    setVisualIncomeSummary(null);
     setExpenseFilterPeriod('all');
     setSelectedCategoryId(undefined);
     setSelectedSubcategoryId(undefined);
     setExpenseSearch('');
     setIncomeFilterPeriod('all');
+    setVisualsPeriod('all');
+    setVisualsFromDate('');
     setSelectedSourceId(undefined);
     setSelectedFrequency('');
     setIncomeSearch('');
@@ -196,25 +194,35 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const [cats, exps, sum] = await Promise.all([
+      const apiPeriod =
+        expenseFilterPeriod === 'day' ? 'week' : expenseFilterPeriod;
+      const [cats, rawExps, sum] = await Promise.all([
         api.getCategories(),
         api.getExpenses({
-          period: expenseFilterPeriod,
+          period: apiPeriod,
           date: expenseFilterPeriod === 'all' ? undefined : expenseAnchorDate,
           categoryId: selectedCategoryId,
           subcategoryId: selectedSubcategoryId,
           search: expenseSearch,
         }),
-        expenseFilterPeriod === 'all'
+        expenseFilterPeriod === 'all' || expenseFilterPeriod === 'day'
           ? Promise.resolve(null)
           : api.getSummary({
               period: expenseFilterPeriod,
               date: expenseAnchorDate,
             }),
       ]);
+      const filteredExps =
+        expenseFilterPeriod === 'day'
+          ? rawExps.filter((e) => e.expenseDate === expenseAnchorDate)
+          : rawExps;
       setCategories(cats);
-      setExpenses(exps);
-      setExpenseRangeLabel(sum?.range.label ?? '');
+      setExpenses(filteredExps);
+      setExpenseRangeLabel(
+        expenseFilterPeriod === 'day'
+          ? formatDisplayDate(expenseAnchorDate)
+          : (sum?.range.label ?? ''),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut(err.message);
@@ -239,25 +247,35 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const [srcs, incs, sum] = await Promise.all([
+      const apiPeriod =
+        incomeFilterPeriod === 'day' ? 'week' : incomeFilterPeriod;
+      const [srcs, rawIncs, sum] = await Promise.all([
         api.getIncomeSources(),
         api.getIncomes({
-          period: incomeFilterPeriod,
+          period: apiPeriod,
           date: incomeFilterPeriod === 'all' ? undefined : incomeAnchorDate,
           sourceId: selectedSourceId,
           frequency: selectedFrequency || undefined,
           search: incomeSearch,
         }),
-        incomeFilterPeriod === 'all'
+        incomeFilterPeriod === 'all' || incomeFilterPeriod === 'day'
           ? Promise.resolve(null)
           : api.getIncomeSummary({
               period: incomeFilterPeriod,
               date: incomeAnchorDate,
             }),
       ]);
+      const filteredIncs =
+        incomeFilterPeriod === 'day'
+          ? rawIncs.filter((i) => i.incomeDate === incomeAnchorDate)
+          : rawIncs;
       setIncomeSources(srcs);
-      setIncomes(incs);
-      setIncomeRangeLabel(sum?.range.label ?? '');
+      setIncomes(filteredIncs);
+      setIncomeRangeLabel(
+        incomeFilterPeriod === 'day'
+          ? formatDisplayDate(incomeAnchorDate)
+          : (sum?.range.label ?? ''),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut(err.message);
@@ -282,18 +300,54 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const [expSum, incSum] = await Promise.all([
-        api.getSummary({
-          period: visualsPeriod,
-          date: visualsAnchorDate,
-        }),
-        api.getIncomeSummary({
-          period: visualsPeriod,
-          date: visualsAnchorDate,
-        }),
-      ]);
-      setVisualExpenseSummary(expSum);
-      setVisualIncomeSummary(incSum);
+      const allExps = await api.getExpenses({ period: 'all' });
+
+      if (visualsFromDate) {
+        const today = getTodayIso();
+        const scopedExps = allExps.filter(
+          (e) => e.expenseDate >= visualsFromDate && e.expenseDate <= today,
+        );
+        const startMs = Date.parse(`${visualsFromDate}T00:00:00Z`);
+        const endMs = Date.parse(`${today}T00:00:00Z`);
+        const spanDays = Math.max(
+          0,
+          Math.round((endMs - startMs) / (1000 * 60 * 60 * 24)),
+        );
+        const granularity: FilterPeriod = spanDays <= 62 ? 'day' : 'month';
+        const expenseSeries = buildSeriesTimeline(
+          scopedExps.map((e) => ({ date: e.expenseDate, amount: e.amount })),
+          granularity,
+        );
+        const label = `${formatDisplayDate(visualsFromDate)} – Today`;
+        setVisualExpenseSummary(
+          buildExpenseSummary(scopedExps, label, expenseSeries),
+        );
+      } else {
+        const expenseSeries = buildSeriesTimeline(
+          allExps.map((e) => ({ date: e.expenseDate, amount: e.amount })),
+          visualsPeriod,
+        );
+
+        if (visualsPeriod === 'all' || visualsPeriod === 'day') {
+          const scopedExps =
+            visualsPeriod === 'day'
+              ? allExps.filter((e) => e.expenseDate === visualsAnchorDate)
+              : allExps;
+          const label =
+            visualsPeriod === 'day'
+              ? formatDisplayDate(visualsAnchorDate)
+              : 'All time';
+          setVisualExpenseSummary(
+            buildExpenseSummary(scopedExps, label, expenseSeries),
+          );
+        } else {
+          const expSum = await api.getSummary({
+            period: visualsPeriod,
+            date: visualsAnchorDate,
+          });
+          setVisualExpenseSummary({ ...expSum, timeline: expenseSeries });
+        }
+      }
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut(err.message);
@@ -303,7 +357,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [user, visualsPeriod, visualsAnchorDate, handleSignOut]);
+  }, [user, visualsPeriod, visualsAnchorDate, visualsFromDate, handleSignOut]);
 
   const reloadCurrentPage = useCallback(async () => {
     if (activePage === 'home') {
@@ -574,23 +628,18 @@ export default function App() {
         <VisualisationPage
           period={visualsPeriod}
           anchorDate={visualsAnchorDate}
+          fromDate={visualsFromDate}
           expenseSummary={visualExpenseSummary}
-          incomeSummary={visualIncomeSummary}
           loading={loading}
           onChangePeriod={setVisualsPeriod}
           onChangeAnchorDate={setVisualsAnchorDate}
+          onChangeFromDate={setVisualsFromDate}
           onInspectCategory={(catId, subId) => {
-            setExpenseFilterPeriod(visualsPeriod);
+            setExpenseFilterPeriod(visualsFromDate ? 'all' : visualsPeriod);
             setExpenseAnchorDate(visualsAnchorDate);
             setSelectedCategoryId(catId);
             setSelectedSubcategoryId(subId);
             setActivePage('expenses');
-          }}
-          onInspectSource={(srcId) => {
-            setIncomeFilterPeriod(visualsPeriod);
-            setIncomeAnchorDate(visualsAnchorDate);
-            setSelectedSourceId(srcId);
-            setActivePage('income');
           }}
         />
       )}
